@@ -1,12 +1,13 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { AlertCircle, Check, ChevronLeft, ChevronRight, Globe2, LoaderCircle, LogOut, Monitor, RefreshCw, Smartphone } from "lucide-react";
+import { AlertCircle, Check, Globe2, LoaderCircle, LogOut, Monitor, RefreshCw, Smartphone } from "lucide-react";
 import { toast } from "sonner";
 import { clearAdminSession, type AdminUser } from "@/lib/adminSession";
 import type { ApiAccount } from "@/services/access-control.service";
 import { getLoginSessions, getSessionAccounts, revokeLoginSession, revokeLoginSessions, type AdminLoginSession, type SessionListResult } from "@/services/admin-session.service";
 import SessionAccountPicker from "./SessionAccountPicker";
+import { LiquidPagination } from "@/components/ui/LiquidPagination";
 
 const BUTTON = "inline-flex min-h-11 items-center justify-center gap-2 whitespace-nowrap rounded-xl border px-4 py-2.5 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50";
 type RevokeAction = { kind: "one"; session: AdminLoginSession } | { kind: "others" | "all" };
@@ -121,7 +122,7 @@ function SessionList({ account, accountId }: { account: AdminUser; accountId: st
                 </div>
               </li>;
             })}</ul>}
-      {result && !loading && !loadError && total > 0 && <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 bg-slate-50/70 px-5 py-4 text-sm text-slate-500"><span>Trang <strong className="text-emerald-700">{page}</strong> / {totalPages} · {total} phiên</span><div className="flex gap-2"><button type="button" aria-label="Trang trước" disabled={page <= 1 || busy} onClick={() => { setLoading(true); setPage((value) => value - 1); }} className={`${BUTTON} border-slate-200 bg-white px-3`}><ChevronLeft className="h-4 w-4" /></button><button type="button" aria-label="Trang sau" disabled={page >= totalPages || busy} onClick={() => { setLoading(true); setPage((value) => value + 1); }} className={`${BUTTON} border-slate-200 bg-white px-3`}><ChevronRight className="h-4 w-4" /></button></div></div>}
+      {result && !loading && !loadError && total > 0 && <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 bg-slate-50/70 px-5 py-4 text-sm text-slate-500"><span>Trang <strong className="text-emerald-700">{page}</strong> / {totalPages} · {total} phiên</span><LiquidPagination ariaLabel="Chuyển trang phiên đăng nhập" page={page} totalPages={totalPages} disabled={busy} onChange={(next) => { setLoading(true); setPage(next); }} /></div>}
     </section>
     <ConfirmRevoke action={action} busy={busy} error={mutationError} accountName={title} onCancel={() => setAction(null)} onConfirm={() => void confirm()} />
   </>;

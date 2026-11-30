@@ -20,8 +20,6 @@ import {
   Building,
   User,
   Cake,
-  ChevronLeft,
-  ChevronRight,
   LayoutGrid,
   List,
   LoaderCircle,
@@ -39,6 +37,7 @@ import { useAdminPermissions } from '@/lib/adminPermissions';
 import EmployeeProfileCard from '@/components/ui/EmployeeProfileCard';
 import EmployeeStatusBadge from '@/components/ui/EmployeeStatusBadge';
 import { toast } from 'sonner';
+import { LiquidPagination } from "@/components/ui/LiquidPagination";
 
 const EMPLOYEE_FILTER_STORAGE_KEY = 'asia.admin.employee-filters';
 
@@ -219,25 +218,10 @@ export const EmployeeManagement: React.FC<EmployeeManagementProps> = ({
     );
   };
 
-  const paginationItems: (number | 'ellipsis')[] = totalPages <= 5
-    ? Array.from({ length: totalPages }, (_, index) => index + 1)
-    : page <= 2
-      ? [1, 2, 3, 4, 'ellipsis', totalPages]
-      : page === 3
-        ? [1, 2, 3, 4, 5, 'ellipsis', totalPages]
-        : page >= totalPages - 2
-          ? [1, 'ellipsis', totalPages - 3, totalPages - 2, totalPages - 1, totalPages]
-          : [1, 2, 'ellipsis', page, page + 1];
   const pagination = total > 0 && (
     <div className={`flex flex-col items-center justify-between gap-3 bg-slate-50/70 px-4 py-3 sm:flex-row ${viewMode === 'grid' ? 'rounded-2xl border border-slate-200' : 'border-t border-slate-200'}`}>
       <p className="text-xs font-medium text-slate-600">Trang <strong className="text-emerald-700">{page}</strong> / {totalPages}</p>
-      <nav aria-label="Chuyển trang nhân viên" className="inline-flex max-w-full flex-wrap justify-center items-center gap-1.5">
-        <button type="button" aria-label="Trang trước" disabled={page <= 1 || isLoading} onClick={() => goToPage(page - 1)} className="grid h-9 w-9 place-items-center rounded-full border border-slate-200 bg-white text-slate-700 shadow-sm transition hover:border-emerald-300 hover:text-emerald-700 disabled:cursor-not-allowed disabled:opacity-40"><ChevronLeft className="h-4 w-4" /></button>
-        {paginationItems.map((item, index) => item === 'ellipsis'
-          ? <span key={`ellipsis-${index}`} aria-hidden="true" className="min-w-5 text-center text-sm text-slate-400">…</span>
-          : <button key={item} type="button" aria-current={page === item ? 'page' : undefined} disabled={isLoading} onClick={() => goToPage(item)} className={`grid h-9 min-w-9 place-items-center rounded-full border px-2 text-xs font-semibold shadow-sm transition disabled:cursor-not-allowed ${page === item ? 'border-emerald-700 bg-emerald-700 text-white' : 'border-slate-200 bg-white text-slate-700 hover:border-emerald-300 hover:bg-emerald-50'}`}>{item}</button>)}
-        <button type="button" aria-label="Trang sau" disabled={page >= totalPages || isLoading} onClick={() => goToPage(page + 1)} className="grid h-9 w-9 place-items-center rounded-full border border-slate-200 bg-white text-slate-700 shadow-sm transition hover:border-emerald-300 hover:text-emerald-700 disabled:cursor-not-allowed disabled:opacity-40"><ChevronRight className="h-4 w-4" /></button>
-      </nav>
+      <LiquidPagination ariaLabel="Chuyển trang nhân viên" page={page} totalPages={totalPages} disabled={isLoading} onChange={goToPage} />
     </div>
   );
 

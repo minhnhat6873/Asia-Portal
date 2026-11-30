@@ -1,12 +1,13 @@
 "use client";
 
 import { useDelayedLoading } from "@/lib/useDelayedLoading";
-import { ArrowLeft, ChevronLeft, ChevronRight, LoaderCircle, RotateCcw, Search, Trash2 } from "lucide-react";
+import { ArrowLeft, LoaderCircle, RotateCcw, Search, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { toastEmployeeChange } from "../linked-account-toast";
 import { getEmployeeDepartmentLabel } from "@/components/ui/employee-department-options";
 import { getEmployeeRankLabel } from "@/components/ui/employee-rank-options";
+import { LiquidPagination } from "@/components/ui/LiquidPagination";
 import {
   getDeletedAdminEmployees,
   permanentlyDeleteAdminEmployee,
@@ -185,14 +186,7 @@ export function EmployeeTrashPage({ onBack, onRestored }: EmployeeTrashPageProps
         {!isLoading && !loadError && totalPages > 1 && (
           <div className="flex items-center justify-between border-t border-slate-200 px-4 py-3">
             <p className="text-[15px] text-slate-500">Trang <strong className="text-slate-800">{page}</strong> / {totalPages}</p>
-            <div className="flex items-center gap-2">
-              <button type="button" disabled={page <= 1} onClick={() => setPage((current) => current - 1)} className="inline-flex items-center gap-1 rounded-xl border border-slate-200 px-3 py-2 text-[15px] font-semibold text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40">
-                <ChevronLeft className="h-4 w-4" /> Trang trước
-              </button>
-              <button type="button" disabled={page >= totalPages} onClick={() => setPage((current) => current + 1)} className="inline-flex items-center gap-1 rounded-xl border border-slate-200 px-3 py-2 text-[15px] font-semibold text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40">
-                Trang sau <ChevronRight className="h-4 w-4" />
-              </button>
-            </div>
+            <LiquidPagination ariaLabel="Chuyển trang thùng rác nhân viên" page={page} totalPages={totalPages} onChange={setPage} />
           </div>
         )}
       </div>

@@ -1,7 +1,7 @@
 "use client";
 
 import { useSearchParams } from "next/navigation";
-import { Building2, CalendarDays, Car, Check, ChevronLeft, ChevronRight, CircleDot, Clock3, Download, Eye, Pencil, RotateCcw, Search, Target, Wallet, XCircle, type LucideIcon } from "lucide-react";
+import { Building2, CalendarDays, Car, Check, CircleDot, Clock3, Download, Eye, Pencil, RotateCcw, Search, Target, Wallet, XCircle, type LucideIcon } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { useAdminPermissions } from "@/lib/adminPermissions";
 import { useDelayedLoading } from "@/lib/useDelayedLoading";
@@ -27,6 +27,7 @@ import DatePicker from "@/components/ui/DatePicker";
 import { mediaFont } from "@/features/admin/dashboard/media-font";
 import { AdminSelect } from "@/features/admin/dashboard/components/AdminSelect";
 import { useLiveRefresh } from "@/lib/liveRefresh";
+import { LiquidPagination } from "@/components/ui/LiquidPagination";
 
 const currentMonth = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Ho_Chi_Minh", year: "numeric", month: "2-digit" }).format(new Date());
 
@@ -62,7 +63,6 @@ function TripsTable({ onOpen, refreshKey }: { onOpen: (trip: VehicleTrip) => voi
 
   const change = (next: VehicleListParams) => { setFilters((current) => ({ ...current, ...next })); setPage(1); };
   const totalPages = Math.max(1, data?.pagination.totalPages ?? 1);
-  const pageNumbers = [...new Set([1, totalPages, page - 1, page, page + 1])].filter((number) => number >= 1 && number <= totalPages).sort((a, b) => a - b);
 
   return (
     <div className="min-w-0 space-y-4">
@@ -154,11 +154,7 @@ function TripsTable({ onOpen, refreshKey }: { onOpen: (trip: VehicleTrip) => voi
         {data && data.pagination.total > 0 && (
           <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 bg-slate-50/60 px-4 py-3 text-sm text-slate-700">
             <span>Trang <span className="font-semibold text-emerald-700">{page}</span> / {totalPages}</span>
-            <nav aria-label="Phân trang chuyến xe" className="flex items-center gap-2">
-              <button type="button" aria-label="Trang trước" disabled={page <= 1 || loading} onClick={() => setPage(page - 1)} className="grid h-9 w-9 place-items-center rounded-full border border-slate-200 bg-white text-slate-700 shadow-sm hover:border-emerald-300 disabled:cursor-not-allowed disabled:opacity-40"><ChevronLeft aria-hidden="true" size={16} /></button>
-              {pageNumbers.map((number, index) => <span key={number} className="contents">{index > 0 && number - pageNumbers[index - 1] > 1 && <span aria-hidden="true" className="px-1 text-slate-400">…</span>}<button type="button" aria-label={`Trang ${number}`} aria-current={page === number ? "page" : undefined} disabled={loading} onClick={() => setPage(number)} className={`grid h-9 w-9 place-items-center rounded-full border text-sm font-semibold shadow-sm transition-colors disabled:cursor-not-allowed ${page === number ? "border-emerald-700 bg-emerald-700 text-white" : "border-slate-200 bg-white text-slate-700 hover:border-emerald-300"}`}>{number}</button></span>)}
-              <button type="button" aria-label="Trang sau" disabled={page >= totalPages || loading} onClick={() => setPage(page + 1)} className="grid h-9 w-9 place-items-center rounded-full border border-slate-200 bg-white text-slate-700 shadow-sm hover:border-emerald-300 disabled:cursor-not-allowed disabled:opacity-40"><ChevronRight aria-hidden="true" size={16} /></button>
-            </nav>
+            <LiquidPagination ariaLabel="Phân trang chuyến xe" page={page} totalPages={totalPages} disabled={loading} onChange={setPage} />
           </div>
         )}
       </section>
