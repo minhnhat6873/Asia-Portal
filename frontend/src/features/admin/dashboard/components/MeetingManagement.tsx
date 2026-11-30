@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { useDelayedLoading } from "@/lib/useDelayedLoading";
@@ -18,6 +18,7 @@ import { ApiError } from "@/services/api";
 import { getMeetingDepartmentName } from "@/config/meetingDepartments";
 import MeetingDepartmentSelect from "@/components/ui/MeetingDepartmentSelect";
 import { getFutureMeetingTimes, getMeetingDurationOptions, getNextMeetingSlot, getVietnamBookingNow } from "@/lib/meetingSchedule";
+import { LiquidPagination } from "@/components/ui/LiquidPagination";
 
 const ROOMS = [
   { id: "room-01" as const, name: "Phòng 1", capacity: 12, image: "/assets/images/Phonghop1.jpg" },
@@ -319,13 +320,6 @@ export function MeetingManagement({ permissions }: Props) {
     setPage(nextPage);
     requestAnimationFrame(() => document.getElementById("admin-meeting-results")?.scrollIntoView({ behavior: "smooth", block: "start" }));
   };
-  const paginationItems = useMemo(() => {
-    if (totalPages <= 5) return Array.from({ length: totalPages }, (_, index) => index + 1);
-    if (page <= 2) return [1, 2, 3, 4, "end-gap", totalPages] as const;
-    if (page === 3) return [1, 2, 3, 4, 5, "end-gap", totalPages] as const;
-    if (page >= totalPages - 2) return [1, "start-gap", totalPages - 3, totalPages - 2, totalPages - 1, totalPages] as const;
-    return [1, 2, "middle-gap", page, page + 1] as const;
-  }, [page, totalPages]);
 
 
   const printCurrentSchedule = async () => {
@@ -411,11 +405,7 @@ export function MeetingManagement({ permissions }: Props) {
           {!error && view === "table" ? <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 bg-white px-4 py-2.5 text-sm text-slate-500">
             <span className="text-sm font-medium text-slate-600">Trang <strong className="text-emerald-700">{page}</strong> / {totalPages}</span>
             <div className="ml-auto flex items-center gap-2">
-              <nav aria-label="Phân trang lịch họp" className="flex items-center gap-1.5">
-                <button type="button" aria-label="Trang trước" disabled={loading || page <= 1} onClick={() => goToPage(page - 1)} className="grid h-9 w-9 place-items-center rounded-full border border-slate-200 bg-white text-slate-600 shadow-sm transition hover:border-emerald-300 hover:text-emerald-700 disabled:opacity-40"><ChevronLeft size={15} /></button>
-                {paginationItems.map((item, index) => typeof item === "string" ? <span key={`${item}-${index}`} aria-hidden="true" className="min-w-5 text-center text-sm text-slate-400">…</span> : <button key={item} type="button" aria-current={page === item ? "page" : undefined} disabled={loading} onClick={() => goToPage(item)} className={`grid h-9 min-w-9 place-items-center rounded-full border px-2 text-sm font-semibold shadow-sm transition ${page === item ? "border-emerald-700 bg-emerald-700 text-white shadow-emerald-900/15" : "border-slate-200 bg-white text-slate-700 hover:border-emerald-300 hover:bg-emerald-50"}`}>{item}</button>)}
-                <button type="button" aria-label="Trang sau" disabled={loading || page >= totalPages} onClick={() => goToPage(page + 1)} className="grid h-9 w-9 place-items-center rounded-full border border-slate-200 bg-white text-slate-600 shadow-sm transition hover:border-emerald-300 hover:text-emerald-700 disabled:opacity-40"><ChevronRight size={15} /></button>
-              </nav>
+              <LiquidPagination ariaLabel="Phân trang lịch họp" page={page} totalPages={totalPages} disabled={loading} onChange={goToPage} />
             </div>
           </footer> : null}
           </div>

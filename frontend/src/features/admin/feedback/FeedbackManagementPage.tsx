@@ -1,13 +1,14 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Check, ChevronDown, ChevronLeft, ChevronRight, Clock3, Eye, Layers, MessageCircle, Pin, PinOff, RefreshCw, Search, Trash2, User, X } from "lucide-react";
+import { Check, ChevronDown, Clock3, Eye, Layers, MessageCircle, Pin, PinOff, RefreshCw, Search, Trash2, User, X } from "lucide-react";
 import { FEEDBACK_PAGE_SIZE, listFeedback, getFeedback, updateFeedback, deleteFeedback } from "@/services/admin-feedback.service";
 import { toast } from "sonner";
 import { AdminSelect } from "@/features/admin/dashboard/components/AdminSelect";
 import { FEEDBACK_STATUS_LABELS, type FeedbackItem, type FeedbackStatus } from "./feedback.types";
 import { feedbackPlainText } from "./feedback.utils";
 import { RichText } from "@/components/ui/RichText";
+import { LiquidPagination } from "@/components/ui/LiquidPagination";
 
 function AnonymousIcon() {
   return (
@@ -49,15 +50,6 @@ function excerpt(value: string, max: number) {
 }
 
 /** Trả về danh sách số trang có dấu "…" ở giữa, ví dụ 1 2 3 … 38. */
-function getPageItems(current: number, total: number): (number | "gap")[] {
-  if (total <= 5) return Array.from({ length: total }, (_, index) => index + 1);
-  const pages = new Set([1, total, current - 1, current, current + 1]);
-  if (current <= 3) [2, 3].forEach((page) => pages.add(page));
-  if (current >= total - 2) [total - 1, total - 2].forEach((page) => pages.add(page));
-  const sorted = [...pages].filter((page) => page >= 1 && page <= total).sort((a, b) => a - b);
-  return sorted.flatMap((page, index) => (index > 0 && page - sorted[index - 1] > 1 ? ["gap" as const, page] : [page]));
-}
-
 function StatusBadge({ status }: { status: FeedbackStatus }) {
   const { className, icon: Icon } = statusStyle(status);
   return (
@@ -328,15 +320,7 @@ export default function FeedbackManagementPage() {
 
         <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 px-1 pt-4">
           <p className="text-sm text-slate-700">Trang <span className="font-semibold text-emerald-700">{currentPage}</span> / {totalPages}</p>
-          <nav aria-label="Phân trang" className="flex items-center gap-2">
-            <button type="button" aria-label="Trang trước" disabled={currentPage === 1} onClick={() => setPage(currentPage - 1)} className="grid h-10 w-10 place-items-center rounded-full border border-slate-200 bg-white text-slate-700 shadow-sm hover:border-emerald-300 disabled:cursor-not-allowed disabled:opacity-40"><ChevronLeft aria-hidden="true" className="h-4 w-4" /></button>
-            {getPageItems(currentPage, totalPages).map((entry, index) => entry === "gap" ? (
-              <span key={`gap-${index}`} aria-hidden="true" className="grid h-9 w-7 place-items-center text-slate-500">…</span>
-            ) : (
-              <button key={entry} type="button" aria-label={`Trang ${entry}`} aria-current={entry === currentPage ? "page" : undefined} onClick={() => setPage(entry)} className={`grid h-10 w-10 place-items-center rounded-full text-sm font-semibold transition-colors ${entry === currentPage ? "bg-emerald-700 text-white shadow-sm" : "border border-slate-200 bg-white text-slate-700 shadow-sm hover:border-emerald-300"}`}>{entry}</button>
-            ))}
-            <button type="button" aria-label="Trang sau" disabled={currentPage === totalPages} onClick={() => setPage(currentPage + 1)} className="grid h-10 w-10 place-items-center rounded-full border border-slate-200 bg-white text-slate-700 shadow-sm hover:border-emerald-300 disabled:cursor-not-allowed disabled:opacity-40"><ChevronRight aria-hidden="true" className="h-4 w-4" /></button>
-          </nav>
+          <LiquidPagination ariaLabel="Phân trang" page={currentPage} totalPages={totalPages} onChange={setPage} />
         </div>
       </section>
 

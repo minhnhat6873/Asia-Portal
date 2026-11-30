@@ -11,9 +11,9 @@ const quickLinksFont = Be_Vietnam_Pro({
 });
 
 const links = [
-  { href: "/user/meeting", icon: CalendarDays, title: "Đặt phòng họp", desc: "Đặt phòng và theo dõi lịch họp" },
-  { href: "https://request.base.vn/requests", icon: CalendarCheck, title: "Đăng ký nghỉ phép", desc: "Gửi và theo dõi yêu cầu nghỉ phép.", external: true },
   { href: "#resources", icon: Toolbox, title: "Công cụ & tài nguyên", desc: "Các tiện ích nội bộ dành cho nhân viên" },
+  { href: "https://request.base.vn/requests", icon: CalendarCheck, title: "Đăng ký nghỉ phép", desc: "Gửi và theo dõi yêu cầu nghỉ phép.", external: true },
+  { href: "/user/meeting", icon: CalendarDays, title: "Đặt phòng họp", desc: "Đặt phòng và theo dõi lịch họp" },
   { href: "/user/vehicles", icon: CarFront, title: "Đặt xe", desc: "Đón/đưa khách và giao nhận hàng." },
 ];
 

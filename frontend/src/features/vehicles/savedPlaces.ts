@@ -26,6 +26,12 @@ export const SAVED_PLACES: SavedPlace[] = [
     location: { lat: 10.887833, lng: 106.759917 },
     keywords: ["wana", "công ty wana"],
   },
+  {
+    id: "wana-factory",
+    name: "Wana Factory",
+    address: "D.21 Street, Chau Duc Industrial Zone, Trung Nghia Village, Nghia Thanh Commune, Ho Chi Minh City, Vietnam",
+    keywords: ["nhà máy wana", "xưởng wana", "wana factory", "châu đức", "kcn châu đức"],
+  },
 ];
 
 export function normalizePlaceText(value: string): string {
