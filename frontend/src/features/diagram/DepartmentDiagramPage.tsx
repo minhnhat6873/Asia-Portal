@@ -13,6 +13,7 @@ import type { Employee, EmployeePagination } from "@/types/employee";
 import { getEmployeeAvatar } from "@/features/employees/utils/employeeUtils";
 import { getEmployeeRankLabel, sortEmployeesByRank } from "@/config/employeeRanks";
 import { getEmployeeDepartmentLabel } from "@/components/ui/employee-department-options";
+import { LiquidPagination } from "@/components/ui/LiquidPagination";
 
 const PAGE_LIMIT = 12;
 
@@ -201,10 +202,9 @@ export default function DepartmentDiagramPage({ department, employeeDepartments 
                 {employees.map((employee) => <EmployeeCard key={employee.id} employee={employee} />)}
               </div>
               {pagination.totalPages > 1 ? (
-                <div className="mt-8 flex items-center justify-center gap-3">
-                  <button type="button" disabled={page <= 1} onClick={() => changePage(page - 1)} className="rounded-lg border border-emerald-200 bg-white px-4 py-2 text-sm font-semibold text-[#0d5c0d] transition-colors hover:bg-emerald-50 disabled:cursor-not-allowed disabled:opacity-40">Trước</button>
+                <div className="mt-8 flex flex-col items-center justify-center gap-2">
+                  <LiquidPagination ariaLabel="Chuyển trang nhân viên phòng ban" page={page} totalPages={pagination.totalPages} onChange={changePage} />
                   <span className="text-sm text-slate-500">Trang {pagination.page} / {pagination.totalPages}</span>
-                  <button type="button" disabled={page >= pagination.totalPages} onClick={() => changePage(page + 1)} className="rounded-lg border border-emerald-200 bg-white px-4 py-2 text-sm font-semibold text-[#0d5c0d] transition-colors hover:bg-emerald-50 disabled:cursor-not-allowed disabled:opacity-40">Sau</button>
                 </div>
               ) : null}
             </>

@@ -1,7 +1,7 @@
 "use client";
 
 import { Suspense, useEffect, useMemo, useState } from "react";
-import { ChevronLeft, ChevronRight, LayoutGrid, List, X } from "lucide-react";
+import { LayoutGrid, List, X } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Navbar from "@/components/layout/Navbar";
 import Footer from "@/components/layout/Footer";
@@ -15,6 +15,7 @@ import EmployeesHero from "./components/EmployeesHero";
 import { normalizeSearchText } from "@/utils/normalizeSearchText";
 import { EMPLOYEE_DEPARTMENT_OPTIONS, normalizeEmployeeDepartment } from "@/components/ui/employee-department-options";
 import { EMPLOYEE_RANK_FILTER_OPTIONS } from "@/components/ui/employee-rank-options";
+import { LiquidPagination } from "@/components/ui/LiquidPagination";
 
 const PAGE_LIMIT = 10;
 const ALL_DEPARTMENTS = "Tất cả phòng ban";
@@ -61,15 +62,6 @@ function EmployeesContent() {
   const page = isLoading ? requestedPage : Math.min(requestedPage, Math.max(pageCount, 1));
   const visibleEmployees = filteredEmployees.slice((page - 1) * PAGE_LIMIT, page * PAGE_LIMIT);
   const selected = visibleEmployees.find((employee) => employee.id === selectedId) ?? visibleEmployees[0] ?? null;
-  const paginationItems: (number | "ellipsis")[] = pageCount <= 5
-    ? Array.from({ length: pageCount }, (_, index) => index + 1)
-    : page <= 2
-      ? [1, 2, 3, 4, "ellipsis", pageCount]
-      : page === 3
-        ? [1, 2, 3, 4, 5, "ellipsis", pageCount]
-        : page >= pageCount - 2
-          ? [1, "ellipsis", pageCount - 3, pageCount - 2, pageCount - 1, pageCount]
-          : [1, 2, "ellipsis", page, page + 1];
   const visiblePagination: EmployeePagination = {
     page,
     limit: PAGE_LIMIT,
@@ -143,13 +135,7 @@ function EmployeesContent() {
   const employeePagination = visiblePagination.total > 0 ? (
     <div className="flex flex-wrap items-center justify-between gap-3 bg-white px-4 py-3">
       <p className="text-xs font-medium text-slate-600">Trang <strong className="text-emerald-700">{visiblePagination.page}</strong> / {visiblePagination.totalPages}</p>
-      <nav aria-label="Chuyển trang nhân viên" className="flex items-center gap-1.5">
-        <button type="button" aria-label="Trang trước" disabled={page <= 1} onClick={() => goToPage(page - 1)} className="grid h-9 w-9 place-items-center rounded-full border border-slate-200 bg-white text-slate-700 shadow-sm transition hover:border-emerald-300 hover:text-emerald-700 disabled:cursor-not-allowed disabled:opacity-40"><ChevronLeft className="h-4 w-4" /></button>
-        {paginationItems.map((item, index) => item === "ellipsis"
-          ? <span key={`ellipsis-${index}`} aria-hidden="true" className="min-w-5 text-center text-sm text-slate-400">…</span>
-          : <button key={item} type="button" aria-current={page === item ? "page" : undefined} onClick={() => goToPage(item)} className={`grid h-9 min-w-9 place-items-center rounded-full border px-2 text-sm font-semibold shadow-sm transition ${page === item ? "border-emerald-700 bg-emerald-700 text-white" : "border-slate-200 bg-white text-slate-700 hover:border-emerald-300 hover:bg-emerald-50"}`}>{item}</button>)}
-        <button type="button" aria-label="Trang sau" disabled={page >= visiblePagination.totalPages} onClick={() => goToPage(page + 1)} className="grid h-9 w-9 place-items-center rounded-full border border-slate-200 bg-white text-slate-700 shadow-sm transition hover:border-emerald-300 hover:text-emerald-700 disabled:cursor-not-allowed disabled:opacity-40"><ChevronRight className="h-4 w-4" /></button>
-      </nav>
+      <LiquidPagination ariaLabel="Chuyển trang nhân viên" page={page} totalPages={visiblePagination.totalPages} onChange={goToPage} />
     </div>
   ) : null;
 

@@ -1,7 +1,7 @@
 const stats = [
   { value: "500+", label: "Nhân viên" },
-  { value: "10+", label: "Thương hiệu sản phẩm" },
-  { value: "20+", label: "Quốc gia" },
+  { value: "5+", label: "Thương hiệu sản phẩm" },
+  { value: "50+", label: "Quốc gia" },
   { value: "1", label: "Một đội ngũ vững mạnh" },
 ];
 

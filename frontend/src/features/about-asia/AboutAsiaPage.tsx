@@ -3,7 +3,7 @@
 import Navbar from "@/components/layout/Navbar";
 import Footer from "@/components/layout/Footer";
 import ProductHeroSlider from "./components/ProductHeroSlider";
-import { ArrowRight, Gem, Globe, Leaf, Play, Target, Trophy, Users } from "lucide-react";
+import { ArrowRight, Check, Gem, Globe, Leaf, Play, Target, Trophy, Users } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 
@@ -11,8 +11,8 @@ import { useEffect, useRef, useState } from "react";
 /* ── DATA ── */
 const stats = [
   { icon: Users, value: "500+", label: "Nhân viên" },
-  { icon: Trophy, value: "10+", label: "Thương hiệu sản phẩm" },
-  { icon: Globe, value: "20+", label: "Quốc gia" },
+  { icon: Trophy, value: "5+", label: "Thương hiệu sản phẩm" },
+  { icon: Globe, value: "50+", label: "Quốc gia" },
   { icon: Leaf, value: "1", label: "Đội ngũ vững mạnh" },
 ];
 
@@ -175,7 +175,31 @@ export default function VeWanaPage() {
   const [activeMilestone, setActiveMilestone] = useState(0);
   const [isCompanyVideoPlaying, setIsCompanyVideoPlaying] = useState(false);
   const companyVideoRef = useRef<HTMLDivElement>(null);
+  const timelineRef = useRef<HTMLDivElement>(null);
+  const [timelineStarted, setTimelineStarted] = useState(false);
+  const [autoStepping, setAutoStepping] = useState(true);
   const selectedMilestone = milestones[activeMilestone];
+
+  // Start stepping only once the timeline is on screen.
+  useEffect(() => {
+    const element = timelineRef.current;
+    if (!element) return;
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) {
+        setTimelineStarted(true);
+        observer.disconnect();
+      }
+    }, { threshold: 0.4 });
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
+
+  // Move one step right every 3s; stop at the last step (no loop) or once the user picks a step.
+  useEffect(() => {
+    if (!timelineStarted || !autoStepping || activeMilestone >= milestones.length - 1) return;
+    const timer = window.setTimeout(() => setActiveMilestone((index) => Math.min(index + 1, milestones.length - 1)), 3000);
+    return () => window.clearTimeout(timer);
+  }, [timelineStarted, autoStepping, activeMilestone]);
 
   useEffect(() => {
     const element = companyVideoRef.current;
@@ -313,39 +337,52 @@ export default function VeWanaPage() {
               </Link>
             </div>
 
-            <div className="min-w-0">
+            <div ref={timelineRef} className="min-w-0">
               <div role="region" aria-label="Các mốc phát triển của Asia" tabIndex={0} className="overflow-x-auto overscroll-x-contain px-1 pb-3 pt-2 focus-visible:rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#218332]">
                 <div className="relative grid min-w-[720px] grid-cols-6 md:min-w-0">
-                  <div aria-hidden="true" className="pointer-events-none absolute left-[calc(100%/12)] right-[calc(100%/12)] top-6 h-0.5 bg-[#d9e5dc]" />
+                  <div aria-hidden="true" className="pointer-events-none absolute left-[calc(100%/12)] right-[calc(100%/12)] top-6 h-0.5 bg-[#d9e5dc]">
+                    <div
+                      className="h-full rounded-full bg-[#218332] transition-[width] duration-700 ease-out motion-reduce:transition-none"
+                      style={{ width: `${(activeMilestone / (milestones.length - 1)) * 100}%` }}
+                    />
+                  </div>
                   {milestones.map((milestone, index) => {
                     const isActive = index === activeMilestone;
+                    const isDone = index < activeMilestone;
 
                     return (
                       <button
                         key={milestone.year}
                         type="button"
-                        onClick={() => setActiveMilestone(index)}
+                        onClick={() => { setAutoStepping(false); setActiveMilestone(index); }}
                         aria-pressed={isActive}
+                        aria-label={`Mốc ${index + 1}: ${milestone.year}${isDone ? " (đã qua)" : ""}`}
                         className="group relative flex min-w-0 flex-col items-center px-1 text-center focus-visible:rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#218332]"
                       >
                         <span
-                          className={`relative z-10 flex h-12 w-12 items-center justify-center rounded-full border-[3px] text-sm font-black transition-all ${
+                          className={`relative z-10 flex h-12 w-12 items-center justify-center rounded-full border-[3px] text-sm font-black transition-all duration-500 motion-reduce:transition-none ${
                             isActive
-                              ? "border-[#f5c800] bg-[#f5c800] text-[#155f22] shadow-[0_0_0_5px_rgba(245,200,0,0.18)]"
-                              : "border-[#218332] bg-white text-[#218332] group-hover:border-[#f5c800]"
+                              ? "scale-110 border-[#218332] bg-white text-[#218332] shadow-[0_0_0_6px_rgba(33,131,50,0.15)]"
+                              : isDone
+                                ? "border-[#218332] bg-[#218332] text-white"
+                                : "border-[#d9e5dc] bg-white text-gray-400 group-hover:border-[#218332] group-hover:text-[#218332]"
                           }`}
                         >
-                          {index + 1}
+                          {isDone ? (
+                            <Check size={20} strokeWidth={3} aria-hidden="true" />
+                          ) : (
+                            index + 1
+                          )}
                         </span>
-                        <span className="mt-3 text-sm font-black text-[#16812a]">{milestone.year}</span>
-                        <span className="mt-1 max-w-[125px] text-xs leading-snug text-gray-500">{milestone.event}</span>
+                        <span className={`mt-3 text-sm font-black transition-colors ${index > activeMilestone ? "text-gray-400" : "text-[#16812a]"}`}>{milestone.year}</span>
+                        <span className={`mt-1 max-w-[125px] text-xs leading-snug transition-colors ${isActive ? "text-gray-700" : "text-gray-500"}`}>{milestone.event}</span>
                       </button>
                     );
                   })}
                 </div>
               </div>
 
-              <div className="mt-5 grid min-w-0 overflow-hidden sm:mt-8 rounded-2xl bg-[linear-gradient(100deg,#ffffff_0%,#f0f9f0_100%)] shadow-[0_10px_28px_rgba(22,91,35,0.1)] md:grid-cols-[minmax(0,0.9fr)_minmax(0,1fr)]">
+              <div key={activeMilestone} className="profile-in-right motion-reduce:animate-none mt-5 grid min-w-0 overflow-hidden sm:mt-8 rounded-2xl bg-[linear-gradient(100deg,#ffffff_0%,#f0f9f0_100%)] shadow-[0_10px_28px_rgba(22,91,35,0.1)] md:grid-cols-[minmax(0,0.9fr)_minmax(0,1fr)]">
                 <div className="relative aspect-video min-h-[190px] md:aspect-auto md:min-h-[220px]">
                   <img
                     src={selectedMilestone.image}

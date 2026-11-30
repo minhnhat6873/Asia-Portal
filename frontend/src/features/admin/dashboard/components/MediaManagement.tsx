@@ -2,8 +2,9 @@
 
 import { useDelayedLoading } from "@/lib/useDelayedLoading";
 import { useEffect, useRef, useState } from "react";
-import { ChevronLeft, ChevronRight, Eye, EyeOff, Filter, LayoutGrid, List, Plus, RotateCcw, Search, Star, Trash2 } from "lucide-react";
+import { Eye, EyeOff, Filter, LayoutGrid, List, Plus, RotateCcw, Search, Star, Trash2 } from "lucide-react";
 import { toast } from "sonner";
+import { LiquidPagination } from "@/components/ui/LiquidPagination";
 
 import { ApiError } from "@/services/api";
 import { softDeleteAdminMedia, updateAdminMedia, type AdminMediaListParams } from "@/services/admin-media.service";
@@ -77,16 +78,6 @@ export function MediaManagement({ mediaPosts, total, page, pageSize, isLoading, 
     onPageChange(nextPage);
     requestAnimationFrame(() => document.getElementById("admin-media-results")?.scrollIntoView({ behavior: "smooth", block: "start" }));
   };
-  const paginationItems: (number | "ellipsis")[] = totalPages <= 5
-    ? Array.from({ length: totalPages }, (_, index) => index + 1)
-    : page <= 2
-      ? [1, 2, 3, 4, "ellipsis", totalPages]
-      : page === 3
-        ? [1, 2, 3, 4, 5, "ellipsis", totalPages]
-        : page >= totalPages - 2
-          ? [1, "ellipsis", totalPages - 3, totalPages - 2, totalPages - 1, totalPages]
-          : [1, 2, "ellipsis", page, page + 1];
-
   const changeStatus = async (post: MediaPost, nextStatus: MediaPost["status"]) => {
     if (!can("media:publish") || isChangingStatus || (post.status === nextStatus && !(nextStatus === "draft" && post.hiddenReason === "expired"))) return;
     setIsChangingStatus(true);
@@ -144,13 +135,7 @@ export function MediaManagement({ mediaPosts, total, page, pageSize, isLoading, 
 
       {total > 0 && <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 bg-white px-4 py-3">
         <p className="text-xs font-medium text-slate-500">Hiển thị {total ? (page - 1) * pageSize + 1 : 0} – {total ? Math.min((page - 1) * pageSize + mediaPosts.length, total) : 0} trong {total} bài viết</p>
-        <nav aria-label="Chuyển trang bài viết" className="flex max-w-full flex-wrap items-center gap-1.5">
-          <button type="button" aria-label="Trang trước" disabled={page <= 1 || isLoading} onClick={() => goToPage(page - 1)} className="grid h-9 w-9 place-items-center rounded-full border border-slate-200 bg-white text-slate-700 shadow-sm transition hover:border-sky-300 hover:text-sky-700 disabled:cursor-not-allowed disabled:opacity-40"><ChevronLeft className="h-4 w-4" /></button>
-          {paginationItems.map((item, index) => item === "ellipsis"
-            ? <span key={`ellipsis-${index}`} aria-hidden="true" className="min-w-5 text-center text-sm text-slate-400">…</span>
-            : <button key={item} type="button" aria-current={page === item ? "page" : undefined} disabled={isLoading} onClick={() => goToPage(item)} className={`grid h-9 min-w-9 place-items-center rounded-full border px-2 text-sm font-semibold shadow-sm transition disabled:cursor-not-allowed ${page === item ? "border-emerald-700 bg-emerald-700 text-white" : "border-slate-200 bg-white text-slate-700 hover:border-sky-300 hover:bg-sky-50"}`}>{item}</button>)}
-          <button type="button" aria-label="Trang sau" disabled={page >= totalPages || isLoading} onClick={() => goToPage(page + 1)} className="grid h-9 w-9 place-items-center rounded-full border border-slate-200 bg-white text-slate-700 shadow-sm transition hover:border-sky-300 hover:text-sky-700 disabled:cursor-not-allowed disabled:opacity-40"><ChevronRight className="h-4 w-4" /></button>
-        </nav>
+        <LiquidPagination ariaLabel="Chuyển trang bài viết" page={page} totalPages={totalPages} disabled={isLoading} onChange={goToPage} />
       </div>}
       </section>
 

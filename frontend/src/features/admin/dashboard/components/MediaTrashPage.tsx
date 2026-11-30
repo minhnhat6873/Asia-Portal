@@ -1,13 +1,14 @@
 "use client";
 
 import Image from "next/image";
-import { ArrowLeft, ChevronLeft, ChevronRight, LoaderCircle, RotateCcw, Search, Trash2 } from "lucide-react";
+import { ArrowLeft, LoaderCircle, RotateCcw, Search, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { ApiError } from "@/services/api";
 import { getDeletedAdminMedia, permanentlyDeleteAdminMedia, restoreAdminMedia } from "@/services/admin-media.service";
 import { useAdminPermissions } from "@/lib/adminPermissions";
 import type { MediaPost } from "../types";
+import { LiquidPagination } from "@/components/ui/LiquidPagination";
 
 const PAGE_SIZE = 20;
 function deletedDate(value?: string | null) {
@@ -102,7 +103,7 @@ export function MediaTrashPage({ onBack, onChanged }: { onBack: () => void; onCh
             <td className="px-4 py-4"><div className="flex justify-end gap-2"><button type="button" disabled={busy || !can("media:trash")} onClick={() => setConfirmation({ post, action: "restore" })} className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 font-semibold text-emerald-700 disabled:opacity-50"><RotateCcw size={15} />Khôi phục</button><button type="button" disabled={busy || !can("media:trash")} onClick={() => setConfirmation({ post, action: "delete" })} className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 font-semibold text-rose-600 disabled:opacity-50"><Trash2 size={15} />Xóa vĩnh viễn</button></div></td>
           </tr>)}</tbody>
         </table></div>}
-      {!error && total > 0 && <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 px-5 py-3 text-xs text-slate-500"><p>{total} bài viết trong thùng rác · Trang {page} / {totalPages}</p><div className="flex gap-2"><button type="button" disabled={page <= 1 || loading || busy} onClick={() => setPage((value) => value - 1)} aria-label="Trang trước" className="rounded-full border border-slate-200 p-2 disabled:opacity-40"><ChevronLeft size={16} /></button><button type="button" disabled={page >= totalPages || loading || busy} onClick={() => setPage((value) => value + 1)} aria-label="Trang sau" className="rounded-full border border-slate-200 p-2 disabled:opacity-40"><ChevronRight size={16} /></button></div></div>}
+      {!error && total > 0 && <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 px-5 py-3 text-xs text-slate-500"><p>{total} bài viết trong thùng rác · Trang {page} / {totalPages}</p><LiquidPagination ariaLabel="Chuyển trang thùng rác bài viết" page={page} totalPages={totalPages} disabled={loading || busy} onChange={setPage} /></div>}
     </section>
     <dialog ref={dialog} aria-labelledby="media-trash-confirm-title" onCancel={(event) => { event.preventDefault(); if (!busy) setConfirmation(null); }} className="fixed inset-0 m-auto w-[calc(100%-2rem)] max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl backdrop:bg-slate-950/50">
       <h2 id="media-trash-confirm-title" className="text-lg font-bold text-slate-900">{restoring ? "Khôi phục bài viết?" : "Xóa vĩnh viễn bài viết?"}</h2>
