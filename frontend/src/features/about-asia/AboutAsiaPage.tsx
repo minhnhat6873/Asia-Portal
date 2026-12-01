@@ -159,7 +159,10 @@ function AboutJourneyHero() {
           </div>
           <div className="flex min-h-[76px] items-center justify-center gap-4 rounded-2xl px-4 py-3 transition-colors hover:bg-emerald-50/80 sm:border-r sm:border-[#c8b17d]/70 sm:rounded-none">
             <Globe size={50} className="shrink-0 rounded-full border-[3px] border-[#087354] bg-white/80 p-2.5 text-[#087354] shadow-[0_7px_18px_rgba(4,92,66,0.16)]" />
-            <span>Hơn <strong className="text-[18px] font-black text-[#087354]">20+</strong><br />quốc gia và vùng lãnh thổ</span>
+            <span className="min-w-0">
+              <strong className="block text-[18px] font-black text-[#087354]">50+</strong>
+              <span className="block">quốc gia và vùng<br />lãnh&nbsp;thổ</span>
+            </span>
           </div>
           <div className="flex min-h-[76px] items-center justify-center gap-4 rounded-2xl px-4 py-3 transition-colors hover:bg-emerald-50/80">
             <Leaf size={50} className="shrink-0 rounded-full border-[3px] border-[#087354] bg-white/80 p-2.5 text-[#087354] shadow-[0_7px_18px_rgba(4,92,66,0.16)]" />
