@@ -49,6 +49,10 @@ export default function Navbar() {
   }, [pathname]);
 
   const isActive = (href: string) => pathname === href;
+  // Horizontal menu from lg (992px). With "Hệ thống nội bộ WANA" it does not fit until xl (1200px).
+  const wide = internalSystemsEnabled
+    ? { show: "xl:flex", hide: "xl:hidden" }
+    : { show: "lg:flex", hide: "lg:hidden" };
   const closeMobileMenu = () => {
     setMobileOpen(false);
   };
@@ -65,8 +69,8 @@ export default function Navbar() {
 
   return (
     <header className="sticky top-0 z-50 border-b border-gray-100 bg-white shadow-sm">
-      <div className="mx-auto max-w-7xl px-4 sm:px-6">
-        <div className={`relative flex h-[88px] items-center gap-4 ${internalSystemsEnabled ? "" : "xl:grid xl:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]"}`}>
+      <div className="page-container">
+        <div className={`relative flex h-[88px] items-center gap-4 ${internalSystemsEnabled ? "" : "lg:grid lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]"}`}>
           <Link href="/user" className="flex w-fit shrink-0 items-center" onClick={closeMobileMenu}>
             <Image
               src="/assets/images/asia-logo.png"
@@ -78,13 +82,13 @@ export default function Navbar() {
             />
           </Link>
 
-          <div className="hidden min-w-0 flex-1 items-center justify-center gap-4 xl:flex xl:-translate-x-6">
-            <nav className="flex shrink-0 items-center gap-6 min-[1440px]:gap-9">
+          <div className={`hidden min-w-0 flex-1 items-center justify-center gap-4 ${wide.show} xl:-translate-x-6`}>
+            <nav className="flex shrink-0 items-center gap-8">
               {navLinks.map((link) => (
                 <Link
                   key={link.href}
                   href={link.href}
-                  className={`relative whitespace-nowrap py-2 text-[17px] font-medium transition-colors ${
+                  className={`relative whitespace-nowrap py-2 text-base font-medium transition-colors xl:text-[17px] ${
                     isActive(link.href) ? "font-semibold text-wana-green" : "text-gray-600 hover:text-wana-green"
                   }`}
                 >
@@ -96,7 +100,7 @@ export default function Navbar() {
             {internalSystemsEnabled ? <InternalSystemsMenu /> : null}
           </div>
 
-          <div className={`ml-auto flex min-w-0 items-center justify-end gap-2 ${internalSystemsEnabled ? "" : "xl:w-full"}`}>
+          <div className={`ml-auto flex min-w-0 items-center justify-end gap-2 ${internalSystemsEnabled ? "" : "lg:w-full"}`}>
             <NotificationBell />
             <NotificationSound />
             <UserSessionButton />
@@ -107,7 +111,7 @@ export default function Navbar() {
               onClick={() => {
                 setMobileOpen(true);
               }}
-              className="inline-flex h-10 w-10 items-center justify-center rounded-xl text-wana-green-dark transition-colors hover:bg-wana-green-50 xl:hidden"
+              className={`inline-flex h-10 w-10 items-center justify-center rounded-xl text-wana-green-dark transition-colors hover:bg-wana-green-50 ${wide.hide}`}
             >
               <Menu size={25} />
             </button>
@@ -116,7 +120,7 @@ export default function Navbar() {
       </div>
 
       {mobileOpen && (
-        <div className="fixed inset-0 z-[60] xl:hidden" role="dialog" aria-modal="true" aria-label="Menu điều hướng">
+        <div className={`fixed inset-0 z-[60] ${wide.hide}`} role="dialog" aria-modal="true" aria-label="Menu điều hướng">
           <button
             type="button"
             aria-label="Đóng menu"

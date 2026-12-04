@@ -104,7 +104,7 @@ export default function ProductHeroSlider() {
       </svg>
 
       {/* -- Main content -- */}
-      <div className="relative z-10 mx-auto flex h-full max-w-7xl items-center px-4 sm:px-8 xl:px-12">
+      <div className="page-container relative z-10 flex h-full items-center">
         {/* LEFT: text + button + nav */}
         <div className="relative z-20 flex w-[60%] max-w-[380px] flex-col justify-center shrink-0 sm:w-[56%] xl:w-auto" >
           <p className="text-white/70 text-[11px] font-bold tracking-[0.2em] uppercase mb-3">
@@ -135,12 +135,16 @@ export default function ProductHeroSlider() {
           {/* Nav */}
           <div className="flex items-center gap-2.5">
             <button
+              type="button"
+              aria-label="Sản phẩm trước"
               onClick={prev}
               className="h-8 w-8 sm:h-9 sm:w-9 rounded-full border border-white/30 hover:border-white text-white/70 hover:text-white flex items-center justify-center transition-all"
             >
               <ChevronLeft size={16} />
             </button>
             <button
+              type="button"
+              aria-label="Sản phẩm tiếp theo"
               onClick={next}
               className="h-8 w-8 sm:h-9 sm:w-9 rounded-full border border-white/30 hover:border-white text-white/70 hover:text-white flex items-center justify-center transition-all"
             >
@@ -150,6 +154,9 @@ export default function ProductHeroSlider() {
               {slides.map((_, i) => (
                 <button
                   key={i}
+                  type="button"
+                  aria-label={`Sản phẩm ${i + 1}`}
+                  aria-pressed={i === current}
                   onClick={() => setCurrent(i)}
                   className="rounded-full transition-all"
                   style={{

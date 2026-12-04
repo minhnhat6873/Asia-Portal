@@ -61,7 +61,7 @@ export function LiquidPagination({ page, totalPages, onChange, disabled = false,
   const slow = "520ms cubic-bezier(0.65, 0, 0.25, 1)";
   const transition = !blob || blob.dir === 0 ? "none" : blob.dir === 1 ? `left ${slow}, right ${fast}` : `left ${fast}, right ${slow}`;
 
-  const arrow = "grid h-8 w-8 shrink-0 place-items-center rounded-full text-slate-600 transition-colors hover:bg-slate-100 hover:text-emerald-700 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-emerald-600 disabled:cursor-not-allowed disabled:opacity-35 disabled:hover:bg-transparent";
+  const arrow = "grid h-8 w-8 shrink-0 cursor-pointer place-items-center rounded-full text-slate-600 transition-colors hover:bg-slate-100 hover:text-emerald-700 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-emerald-600 disabled:cursor-not-allowed disabled:opacity-35 disabled:hover:bg-transparent";
 
   return (
     <nav aria-label={ariaLabel} className={`inline-flex max-w-full items-center rounded-full bg-white p-1 shadow-[0_8px_24px_rgba(15,23,42,0.09)] ring-1 ring-slate-200/80 ${className}`}>
@@ -88,7 +88,7 @@ export function LiquidPagination({ page, totalPages, onChange, disabled = false,
             aria-current={item === current ? "page" : undefined}
             disabled={disabled}
             onClick={() => item !== current && onChange(item)}
-            className={`relative z-10 grid h-8 min-w-8 shrink-0 place-items-center rounded-full px-2 text-xs font-semibold transition-colors duration-300 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-emerald-600 disabled:cursor-not-allowed ${item === current ? "text-white" : "text-slate-600 hover:text-emerald-700"}`}
+            className={`relative z-10 grid h-8 min-w-8 shrink-0 place-items-center rounded-full px-2 text-xs font-semibold transition-colors duration-300 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-emerald-600 disabled:cursor-not-allowed ${item === current ? "cursor-default text-white" : "cursor-pointer text-slate-600 hover:text-emerald-700"}`}
           >
             {item}
           </button>

@@ -24,7 +24,7 @@ const supportLinks = [
 export default function Footer() {
   return (
     <footer className="bg-[#0d5c0d] text-white">
-      <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-10">
+      <div className="page-container py-8 sm:py-10">
         <div className="grid grid-cols-2 gap-7 md:grid-cols-3 md:gap-8">
           {/* Brand */}
           <div className="col-span-2 md:col-span-1">

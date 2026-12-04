@@ -66,7 +66,7 @@ function TimeSelect({ time, minTime, label, minuteStep, height, radius, disabled
         open={open}
         onOpenChange={(next) => { if (next) setDraft(time ? toDayjs(time) : null); setOpen(next); }}
         value={time ? toDayjs(time) : null}
-        onCalendarChange={(next) => setDraft(Array.isArray(next) ? next[0] ?? null : next)}
+        onCalendarChange={(next) => setDraft((Array.isArray(next) ? next[0] : next) ?? null)}
         onChange={(next: Dayjs | null) => onChange(next ? next.format("HH:mm") : "")}
         disabledTime={disabledTime}
         prefix={<Clock aria-hidden="true" size={17} className="text-emerald-700" />}
