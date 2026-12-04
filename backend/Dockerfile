@@ -1,4 +1,4 @@
-FROM node:26.13.0-alpine AS development
+FROM node:26.13.1-alpine AS development
 
 WORKDIR /app
 
@@ -20,7 +20,7 @@ FROM development AS builder
 RUN yarn build
 
 
-FROM node:26.13.0-alpine AS production
+FROM node:26.13.1-alpine AS production
 
 WORKDIR /app
 
