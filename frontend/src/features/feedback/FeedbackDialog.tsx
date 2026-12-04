@@ -68,7 +68,7 @@ function ThankYouPanel({ onClose }: { onClose: () => void }) {
   );
 }
 
-export default function FeedbackDialog() {
+export default function FeedbackDialog({ triggerClassName, label }: { triggerClassName: string; label: string }) {
   const triggerRef = useRef<HTMLButtonElement>(null);
   const titleInputRef = useRef<HTMLInputElement>(null);
   const uid = useId();
@@ -148,8 +148,8 @@ export default function FeedbackDialog() {
 
   return (
     <>
-      <button ref={triggerRef} type="button" aria-haspopup="dialog" onClick={() => setIsOpen(true)} className="text-left text-sm text-white/60 transition-colors hover:text-[#f5c800] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white">
-        Đóng góp ý kiến
+      <button ref={triggerRef} type="button" aria-haspopup="dialog" onClick={() => setIsOpen(true)} className={triggerClassName}>
+        {label}
       </button>
       {isOpen && <div role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) close(); }} className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-sm">
       {submitted ? <ThankYouPanel onClose={close} /> : <div role="dialog" aria-modal="true" aria-labelledby={`${uid}-heading`} aria-describedby={`${uid}-description`} className="w-full max-w-3xl overflow-hidden rounded-3xl border border-slate-200 bg-white text-slate-900 shadow-2xl">

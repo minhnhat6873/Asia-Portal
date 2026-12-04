@@ -14,6 +14,8 @@ interface Props {
   preview?: boolean;
 }
 
+const NEWS_PAGE_SIZE = 9;
+
 function SearchBox({ query, onChange }: { query: string; onChange: (value: string) => void }) {
   return (
     <form
@@ -154,6 +156,7 @@ export default function NewsSection({ preview = false }: Props) {
   const [activeCategory, setActiveCategory] = useState("Tất cả");
   const [searchQuery, setSearchQuery] = useState("");
   const [sortOrder, setSortOrder] = useState<"newest" | "oldest">("newest");
+  const [requestedPage, setPage] = useState(1);
   const loadNews = useCallback(async (signal?: AbortSignal) => {
     try {
       const [result, featuredResult] = await Promise.all([
@@ -203,6 +206,7 @@ export default function NewsSection({ preview = false }: Props) {
   const clearFilters = () => {
     setSearchQuery("");
     setActiveCategory(newsCategories[0]);
+    setPage(1);
   };
 
   // Keep search results in the grid instead of the featured layout.
@@ -211,6 +215,9 @@ export default function NewsSection({ preview = false }: Props) {
     ? featuredNews[0] ?? null
     : null;
   const gridItems = featuredEvent ? sortedItems.filter((item) => item.id !== featuredEvent.id) : sortedItems;
+  const pageCount = Math.ceil(gridItems.length / NEWS_PAGE_SIZE);
+  const page = Math.min(requestedPage, Math.max(1, pageCount));
+  const visibleGridItems = gridItems.slice((page - 1) * NEWS_PAGE_SIZE, page * NEWS_PAGE_SIZE);
   return (
     <section className={preview ? "overflow-x-clip bg-white py-8 sm:py-12 xl:py-16" : "overflow-x-clip bg-white pb-8 sm:pb-12 xl:pb-16"}>
         {/* Header: picture across the whole width (outside the page frame, so no 100vw that also counts the scrollbar). */}
@@ -276,7 +283,7 @@ export default function NewsSection({ preview = false }: Props) {
                   <p className="mt-1 text-xs leading-relaxed text-slate-500 sm:text-sm">Kết nối với những câu chuyện tại Á Châu</p>
                 </div>
               </div>
-              <SearchBox query={searchQuery} onChange={setSearchQuery} />
+              <SearchBox query={searchQuery} onChange={(query) => { setSearchQuery(query); setPage(1); }} />
             </div>
             <div className="px-5 pb-4 pt-5 sm:px-6">
               {/*
@@ -295,7 +302,7 @@ export default function NewsSection({ preview = false }: Props) {
                       key={category}
                       type="button"
                       aria-pressed={isActive}
-                      onClick={() => setActiveCategory(category)}
+                      onClick={() => { setActiveCategory(category); setPage(1); }}
                       className={`flex min-h-11 min-w-0 items-center gap-2 rounded-xl px-3 py-2.5 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#087a43] sm:gap-2.5 sm:px-4 ${isActive ? "bg-[#087a43] text-white shadow-[0_4px_12px_rgba(8,122,67,0.18)]" : "bg-[#f5f7f6] text-slate-600 hover:bg-[#edf7ef] hover:text-[#087a43]"}`}
                     >
                       <Icon size={17} aria-hidden="true" className="shrink-0" />
@@ -314,7 +321,7 @@ export default function NewsSection({ preview = false }: Props) {
               <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[#e2ebe5] pt-3">
                 <button
                   type="button"
-                  onClick={() => setSortOrder((current) => current === "newest" ? "oldest" : "newest")}
+                  onClick={() => { setSortOrder((current) => current === "newest" ? "oldest" : "newest"); setPage(1); }}
                   aria-pressed={sortOrder === "oldest"}
                   aria-label={`Sắp xếp theo ngày đăng: ${sortOrder === "newest" ? "Mới nhất" : "Cũ nhất"}. Bấm để đổi thứ tự.`}
                   className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#f5f7f6] px-3 text-sm font-semibold text-slate-600 transition-colors hover:bg-[#edf7ef] hover:text-[#087a43] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#087a43] sm:gap-2.5 sm:px-4"
@@ -342,10 +349,11 @@ export default function NewsSection({ preview = false }: Props) {
         )}
         {preview ? (sortedItems.length ? <HomeNewsPreview items={sortedItems} /> : !isLoading && !loadError ? <p className="py-8 text-center text-sm text-slate-500">Chưa có bài đăng nổi bật.</p> : null) : <div>
           <div
+          id="news-results"
           // Phones 1 column, 2 from sm (576px), 3 from lg (992px).
-          className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3"
+          className="grid scroll-mt-28 grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3"
         >
-            {gridItems.map((item) => (
+            {visibleGridItems.map((item) => (
               <Link
                 href={newsArticleHref(item.id)}
                 key={item.id}
@@ -388,6 +396,29 @@ export default function NewsSection({ preview = false }: Props) {
               </Link>
             ))}
           </div>
+          {pageCount > 1 && (
+            <nav aria-label="Phân trang tin tức" className="mt-8 flex flex-wrap justify-center gap-2.5">
+              {Array.from({ length: pageCount }, (_, index) => {
+                const number = index + 1;
+                return (
+                  <button
+                    key={number}
+                    type="button"
+                    aria-label={`Trang ${number}`}
+                    aria-current={number === page ? "page" : undefined}
+                    onClick={() => {
+                      if (number === page) return;
+                      setPage(number);
+                      document.getElementById("news-results")?.scrollIntoView({ block: "start" });
+                    }}
+                    className={`grid size-10 place-items-center rounded-full border border-wana-green-dark text-sm font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-wana-green-dark ${number === page ? "bg-wana-green-dark text-white" : "bg-white text-wana-green-dark hover:bg-wana-green-50"}`}
+                  >
+                    {number}
+                  </button>
+                );
+              })}
+            </nav>
+          )}
         </div>}
 
         {/* No results */}
