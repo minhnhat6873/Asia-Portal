@@ -104,7 +104,7 @@ function HomeNewsPreview({ items, onSelect }: { items: NewsItem[]; onSelect: (it
   const sideItems = items.filter((_, index) => index !== currentIndex);
   const renderSide = (item: NewsItem) => (
     <button key={item.id} type="button" onClick={() => onSelect(item)} className="group relative min-h-52 w-full overflow-hidden rounded-2xl text-left shadow-md transition hover:-translate-y-1 hover:shadow-lg lg:min-h-0">
-      <Image src={item.image} alt={item.title} fill sizes="(min-width: 1024px) 25vw, 100vw" className="object-cover transition-transform duration-500 group-hover:scale-105" />
+      <Image src={item.image} alt={item.title} fill sizes="(min-width: 1200px) 290px, (min-width: 992px) 25vw, (min-width: 768px) 50vw, 100vw" className="object-cover transition-transform duration-500 group-hover:scale-105" />
       <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/15 to-transparent" />
       <span className={`absolute left-3 top-3 rounded-full px-3 py-1 text-xs font-semibold ${categoryBadgeClass[item.category] ?? "badge-news"}`}>{item.category}</span>
       <div className="absolute inset-x-0 bottom-0 p-4 text-white">
@@ -117,7 +117,7 @@ function HomeNewsPreview({ items, onSelect }: { items: NewsItem[]; onSelect: (it
   return (
     <div className="grid gap-5 lg:h-[490px] lg:grid-cols-[minmax(0,3fr)_minmax(0,1fr)] lg:items-stretch">
       <div className="group relative min-h-[360px] min-w-0 overflow-hidden rounded-2xl shadow-md lg:min-h-0">
-        <Image src={featured.image} alt={featured.title} fill sizes="(min-width: 1024px) 50vw, 100vw" className="object-cover transition-transform duration-500 group-hover:scale-105" />
+        <Image src={featured.image} alt={featured.title} fill sizes="(min-width: 1200px) 860px, (min-width: 992px) 75vw, 100vw" className="object-cover transition-transform duration-500 group-hover:scale-105" />
         <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/20 to-transparent" />
         <button type="button" onClick={() => onSelect(featured)} aria-label={`Xem chi tiết ${featured.title}`} className="absolute inset-0 z-10 w-full focus-visible:outline-2 focus-visible:outline-offset-[-4px] focus-visible:outline-white" />
         <span className={`absolute left-5 top-5 rounded-full px-3 py-1.5 text-sm font-semibold ${categoryBadgeClass[featured.category] ?? "badge-news"}`}>{featured.category}</span>
@@ -137,7 +137,8 @@ function HomeNewsPreview({ items, onSelect }: { items: NewsItem[]; onSelect: (it
           </div>
         </div>
       </div>
-      <div className="grid gap-5 sm:grid-cols-2 lg:min-h-0 lg:grid-cols-1 lg:grid-rows-2">{sideItems.slice(0, 2).map(renderSide)}</div>
+      {/* Below the big story: one under the other on phones, side by side from md (768px); to its right from lg (992px). */}
+      <div className="grid gap-5 md:grid-cols-2 lg:min-h-0 lg:grid-cols-1 lg:grid-rows-2">{sideItems.slice(0, 2).map(renderSide)}</div>
     </div>
   );
 }
@@ -247,7 +248,7 @@ export default function NewsSection({ preview = false, articleId = null }: Props
 
   return (
     <section className={preview ? "overflow-x-clip bg-white py-8 sm:py-12 xl:py-16" : "overflow-x-clip bg-white pb-8 sm:pb-12 xl:pb-16"}>
-      <div className="max-w-7xl mx-auto px-4 sm:px-6">
+      <div className="page-container">
         {/* Header */}
         {!preview && (
           <div className="relative left-1/2 mb-8 h-56 w-screen -translate-x-1/2 overflow-hidden sm:h-64 xl:h-75">
@@ -261,7 +262,7 @@ export default function NewsSection({ preview = false, articleId = null }: Props
               style={{ objectPosition: "60% center" }}
             />
             <div className="absolute inset-0 bg-gradient-to-r from-black/65 via-black/25 to-transparent" />
-            <div className="relative z-10 mx-auto flex h-full max-w-7xl items-center px-6">
+            <div className="page-container relative z-10 flex h-full items-center">
               <div className="max-w-[430px]">
                 <p className="text-[10px] font-extrabold uppercase tracking-[0.28em] text-[#f5c800] sm:text-xs">
                   Asia Stories
