@@ -20,11 +20,12 @@ export default function EmployeeDirectory({ employees, selectedId, pagination, v
   };
 
   return (
-    <section id="employee-directory-results" className="w-full min-w-0 max-w-full scroll-mt-6">
+    // scroll-mt-28: changing page scrolls here; leave room for the 88px menu stuck at the top.
+    <section id="employee-directory-results" className="w-full min-w-0 max-w-full scroll-mt-28">
       <div className={viewMode === "list" ? "overflow-hidden rounded-xl border border-slate-100 bg-white shadow-sm" : "space-y-4"}>
         {displayedEmployees.length ? viewMode === "grid" ? (
           <div className="grid grid-cols-1 items-start gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {displayedEmployees.map((employee) => <EmployeeProfile key={employee.id} employee={employee} className="min-w-0" imageSizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw" />)}
+            {displayedEmployees.map((employee) => <EmployeeProfile key={employee.id} employee={employee} className="min-w-0" imageSizes="(min-width: 1200px) 370px, (min-width: 992px) 33vw, (min-width: 576px) 50vw, 100vw" />)}
           </div>
         ) : <EmployeeList employees={displayedEmployees} selectedId={selectedId} onSelect={selectEmployee} /> : <EmptyState />}
         {pagination ? <div className="border-t border-slate-100">{pagination}</div> : null}

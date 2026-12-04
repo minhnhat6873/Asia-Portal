@@ -20,7 +20,8 @@ const links = [
 export default function QuickLinks() {
   return (
     <section className={`${quickLinksFont.className} bg-white py-6 sm:py-8`}>
-      <div className="mx-auto grid max-w-[1536px] grid-cols-1 gap-3 px-4 min-[560px]:grid-cols-2 sm:px-6 xl:grid-cols-4">
+      {/* 1 column on phones, 2 from sm (576px), 4 in a row from xl (1200px). */}
+      <div className="page-container grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {links.map(({ href, icon: Icon, title, desc, external }) => {
           return (
             <Link
@@ -28,16 +29,16 @@ export default function QuickLinks() {
               href={href}
               target={external ? "_blank" : undefined}
               rel={external ? "noopener noreferrer" : undefined}
-              className="group flex min-h-[120px] min-w-0 items-center gap-3 rounded-[22px] border-[1.5px] border-[#e0e6e2] bg-white px-5 py-5 shadow-[0_4px_12px_rgba(15,23,42,0.08)] transition-[background-color,border-color,box-shadow] duration-200 hover:border-[#16821b] hover:bg-[#eefbed] hover:shadow-[0_6px_16px_rgba(22,101,52,0.16)] focus-visible:border-[#16821b] focus-visible:bg-[#eefbed] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#16821b]"
+              className="group flex min-h-[120px] min-w-0 items-center gap-3 rounded-[22px] border-[1.5px] border-[#e0e6e2] bg-white px-5 py-5 xl:px-4 shadow-[0_4px_12px_rgba(15,23,42,0.08)] transition-[background-color,border-color,box-shadow] duration-200 hover:border-[#16821b] hover:bg-[#eefbed] hover:shadow-[0_6px_16px_rgba(22,101,52,0.16)] focus-visible:border-[#16821b] focus-visible:bg-[#eefbed] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#16821b]"
             >
-              <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-[#ecf9ee] text-[#16821b] transition-colors duration-200 group-hover:bg-[#1f8f2a] group-hover:text-white group-focus-visible:bg-[#1f8f2a] group-focus-visible:text-white">
+              <span className="flex h-14 w-14 shrink-0 items-center xl:h-12 xl:w-12 justify-center rounded-2xl bg-[#ecf9ee] text-[#16821b] transition-colors duration-200 group-hover:bg-[#1f8f2a] group-hover:text-white group-focus-visible:bg-[#1f8f2a] group-focus-visible:text-white">
                 <Icon size={24} strokeWidth={2} aria-hidden="true" />
               </span>
               <span className="min-w-0 flex-1">
                 <span className="block text-[16px] font-semibold leading-6 text-[#132a20]">{title}</span>
                 <span className="mt-1 block text-[14px] font-normal leading-5 text-[#56645d]">{desc}</span>
               </span>
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[#dfe9e2] bg-white text-[#16821b] shadow-[0_2px_6px_rgba(15,23,42,0.08)] transition-transform duration-200 group-hover:translate-x-0.5">
+              <span className="flex h-9 w-9 shrink-0 items-center xl:h-8 xl:w-8 justify-center rounded-full border border-[#dfe9e2] bg-white text-[#16821b] shadow-[0_2px_6px_rgba(15,23,42,0.08)] transition-transform duration-200 group-hover:translate-x-0.5">
                 <ArrowRight size={20} strokeWidth={2.2} aria-hidden="true" />
               </span>
             </Link>

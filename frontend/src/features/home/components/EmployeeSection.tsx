@@ -39,7 +39,7 @@ export default function EmployeeSection() {
 
   return (
     <section className="bg-white py-8 sm:py-10 xl:py-14">
-      <div className="mx-auto max-w-7xl px-4 sm:px-6">
+      <div className="page-container">
         <div className="flex flex-col gap-7 xl:flex-row xl:gap-12">
           <div className="flex max-w-md shrink-0 flex-col justify-between xl:w-64 xl:pb-14 xl:pt-7">
             <div>
@@ -78,7 +78,8 @@ export default function EmployeeSection() {
               </Select>
             </form>
 
-            <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 xl:grid-cols-4">
+            {/* 4 people: 2 × 2 on phones, one row of 4 from md (768px), so no card is left alone on a row. */}
+            <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-4">
               {isLoading ? Array.from({ length: 4 }).map((_, index) => <div key={index} className="aspect-[4/5] animate-pulse rounded-2xl bg-slate-100" />) : previewEmployees.map((employee) => <EmployeeCard key={employee.id} employee={employee} />)}
             </div>
             {!isLoading && previewEmployees.length === 0 && <p className="py-8 text-center text-sm text-slate-400">Chưa có nhân viên để hiển thị.</p>}
@@ -94,7 +95,7 @@ function EmployeeCard({ employee }: { employee: Employee }) {
   return (
     <Link href={`/user/employees?search=${encodeURIComponent(employee.name)}`} className="group overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-sm transition-all hover:-translate-y-1 hover:shadow-lg">
       <div className="relative aspect-[4/3] overflow-hidden bg-green-50 sm:aspect-square">
-        {avatar ? <Image src={avatar} alt={`Chân dung ${employee.name}`} fill sizes="(min-width: 1280px) 220px, (min-width: 640px) 45vw, 100vw" className="object-cover object-center transition-transform duration-500 group-hover:scale-105" /> : (
+        {avatar ? <Image src={avatar} alt={`Chân dung ${employee.name}`} fill sizes="(min-width: 1200px) 210px, (min-width: 768px) 25vw, 50vw" className="object-cover object-center transition-transform duration-500 group-hover:scale-105" /> : (
           <div className="flex h-full items-center justify-center text-sm text-gray-400">Chưa có ảnh đại diện</div>
         )}
       </div>

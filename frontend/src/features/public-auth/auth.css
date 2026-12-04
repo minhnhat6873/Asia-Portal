@@ -179,7 +179,8 @@ footer{display:flex;align-items:center;justify-content:space-between;flex-wrap:w
   border-color:#70a68f; box-shadow:0 0 0 1px #146b4508,0 2px 6px #12382b0a;
 }
 .card .input-wrap.invalid { border-color:var(--error); }
-.card .input-wrap input { height:44px; border-radius:14px; font-size:15px; }
+/* 16px, not 15px: iPhone zooms in on a smaller field when it is tapped (see globals.css). */
+.card .input-wrap input { height:44px; border-radius:14px; font-size:16px; }
 .card .input-wrap input[type="password"]:not(:placeholder-shown) { font-size:18px; letter-spacing:1px; }
 .card .input-wrap input::placeholder { color:#b8bfbc; opacity:1; }
 .auth-controls { min-width:0; margin:0; padding:0; border:0; transition:opacity 160ms; }

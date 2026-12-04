@@ -122,6 +122,11 @@
   .accountAvatar { width: 38px; height: 38px; font-size: 17px; }
 }
 
+/* lg (992–1199px): the horizontal menu needs the room, the avatar alone shows the account. */
+@media (min-width: 992px) and (max-width: 1199px) {
+  .accountDetails { display: none; }
+}
+
 @media (max-width: 575px) {
   .loginButton {
     padding-inline: 18px;
