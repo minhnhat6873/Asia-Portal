@@ -58,7 +58,7 @@ function MeetingCard() {
 export default function ResourcesSection() {
   return (
     <section id="resources" className="scroll-mt-24 bg-slate-50 py-8 sm:py-12 xl:py-16">
-      <div className="mx-auto max-w-7xl px-4 sm:px-6">
+      <div className="page-container">
         <div className="mb-8">
           <div className="mb-1 flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#15803d]"><Toolbox size={14} /> Tài nguyên bổ sung</div>
           <h2 className="text-2xl font-extrabold text-slate-900 sm:text-3xl">Công cụ &amp; Tài nguyên Cần thiết</h2>
