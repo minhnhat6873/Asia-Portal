@@ -83,12 +83,12 @@ export default function Navbar() {
           </Link>
 
           <div className={`hidden min-w-0 flex-1 items-center justify-center gap-4 ${wide.show} xl:-translate-x-6`}>
-            <nav className="flex shrink-0 items-center gap-4 xl:gap-6">
+            <nav className="flex shrink-0 items-center gap-8">
               {navLinks.map((link) => (
                 <Link
                   key={link.href}
                   href={link.href}
-                  className={`relative whitespace-nowrap py-2 text-[15px] font-medium transition-colors xl:text-[17px] ${
+                  className={`relative whitespace-nowrap py-2 text-base font-medium transition-colors xl:text-[17px] ${
                     isActive(link.href) ? "font-semibold text-wana-green" : "text-gray-600 hover:text-wana-green"
                   }`}
                 >

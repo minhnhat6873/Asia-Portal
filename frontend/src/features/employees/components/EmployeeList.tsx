@@ -13,7 +13,8 @@ interface EmployeeListProps {
 export default function EmployeeList({ employees, selectedId, onSelect }: EmployeeListProps) {
   return (
     <>
-      <div className="w-full min-w-0 max-w-full space-y-2 p-2 sm:hidden">
+      {/* Cards below md (768px): one per row on phones, two from sm (576px). The table from md. */}
+      <div className="grid w-full min-w-0 max-w-full grid-cols-1 gap-2 p-2 sm:grid-cols-2 md:hidden">
         {employees.map((employee, index) => {
           const selected = employee.id === selectedId;
           return (
@@ -40,15 +41,16 @@ export default function EmployeeList({ employees, selectedId, onSelect }: Employ
           );
         })}
       </div>
-      <div className="hidden overflow-x-auto sm:block">
-      <table className="w-full min-w-[720px] text-left">
+      {/* Columns add up to under 680px, so the table fits md (720px) and xl beside the profile (about 776px) without sideways scrolling. */}
+      <div className="hidden overflow-x-auto md:block">
+      <table className="w-full min-w-[660px] text-left">
         <thead className="border-b border-slate-100 bg-slate-50/70 text-xs font-semibold text-slate-400">
           <tr>
-            <th className="w-14 px-5 py-4">#</th>
-            <th className="min-w-64 px-3 py-4">Nhân viên</th>
-            <th className="min-w-52 px-3 py-4">Chức vụ</th>
-            <th className="min-w-48 px-3 py-4">Phòng ban</th>
-            <th className="min-w-40 px-5 py-4">Trạng thái</th>
+            <th className="w-12 px-4 py-4">#</th>
+            <th className="min-w-48 px-3 py-4">Nhân viên</th>
+            <th className="min-w-40 px-3 py-4">Chức vụ</th>
+            <th className="min-w-36 px-3 py-4">Phòng ban</th>
+            <th className="min-w-32 px-4 py-4">Trạng thái</th>
           </tr>
         </thead>
         <tbody>
@@ -62,7 +64,7 @@ export default function EmployeeList({ employees, selectedId, onSelect }: Employ
                   selected ? "bg-gradient-to-r from-green-50 to-[#fbfffc] outline outline-1 outline-[#20a461]" : "hover:bg-slate-50"
                 }`}
               >
-                <td className="px-5 py-3 text-sm font-semibold text-slate-500">{index + 1}</td>
+                <td className="px-4 py-3 text-sm font-semibold text-slate-500">{index + 1}</td>
                 <td className="px-3 py-3">
                   <div className="min-w-0">
                     <p className="flex items-center gap-2 truncate text-sm font-bold text-slate-800"><span className="truncate">{employee.name}</span></p>
@@ -71,7 +73,7 @@ export default function EmployeeList({ employees, selectedId, onSelect }: Employ
                 </td>
                 <td className="px-3 py-3 text-sm font-medium text-slate-600"><p>{employee.position}</p><p className="mt-1 text-xs font-semibold text-emerald-700">{getEmployeeRankLabel(employee.rank)}</p></td>
                 <td className="px-3 py-3 text-sm text-slate-600">{getEmployeeDepartmentLabel(employee.department)}</td>
-                <td className="px-5 py-3"><EmployeeStatusBadge status={employee.status} /></td>
+                <td className="px-4 py-3"><EmployeeStatusBadge status={employee.status} /></td>
               </tr>
             );
           })}

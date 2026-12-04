@@ -14,7 +14,7 @@ import EmployeeStats from "./components/EmployeeStats";
 import EmployeesHero from "./components/EmployeesHero";
 import { normalizeSearchText } from "@/utils/normalizeSearchText";
 import { EMPLOYEE_DEPARTMENT_OPTIONS, normalizeEmployeeDepartment } from "@/components/ui/employee-department-options";
-import { EMPLOYEE_RANK_FILTER_OPTIONS } from "@/components/ui/employee-rank-options";
+import { EMPLOYEE_RANK_FILTER_OPTIONS, getEmployeeRankWeight } from "@/components/ui/employee-rank-options";
 import { LiquidPagination } from "@/components/ui/LiquidPagination";
 
 const PAGE_LIMIT = 10;
@@ -34,7 +34,8 @@ function EmployeesContent() {
     const value = searchParams.get("rank");
     return EMPLOYEE_RANK_FILTER_OPTIONS.find((option) => option.value === value)?.value ?? ALL_RANKS;
   });
-  const [newestFirst, setNewestFirst] = useState(() => searchParams.get("sort") !== "oldest");
+  // Highest rank first (CEO → Staff) unless the person flipped it; same rank: newest join first.
+  const [highRankFirst, setHighRankFirst] = useState(() => searchParams.get("sort") !== "rank-low");
   const [viewMode, setViewMode] = useState<"list" | "grid">(() => searchParams.get("view") === "grid" ? "grid" : "list");
   const [requestedPage, setPage] = useState(() => Math.max(Number(searchParams.get("page")) || 1, 1));
   const [allEmployees, setAllEmployees] = useState<Employee[]>([]);
@@ -53,10 +54,11 @@ function EmployeesContent() {
         return matchesSearch && matchesDepartment && matchesRank;
       })
       .sort((left, right) => {
-        const dateDifference = new Date(left.joinDate).getTime() - new Date(right.joinDate).getTime();
-        return newestFirst ? -dateDifference : dateDifference;
+        const rankDifference = getEmployeeRankWeight(left.rank) - getEmployeeRankWeight(right.rank);
+        if (rankDifference !== 0) return highRankFirst ? rankDifference : -rankDifference;
+        return new Date(right.joinDate).getTime() - new Date(left.joinDate).getTime();
       });
-  }, [allEmployees, department, newestFirst, rank, search]);
+  }, [allEmployees, department, highRankFirst, rank, search]);
 
   const pageCount = Math.ceil(filteredEmployees.length / PAGE_LIMIT);
   const page = isLoading ? requestedPage : Math.min(requestedPage, Math.max(pageCount, 1));
@@ -111,12 +113,25 @@ function EmployeesContent() {
     if (search.trim()) params.set("search", search.trim());
     if (department !== ALL_DEPARTMENTS) params.set("department", department);
     if (rank !== ALL_RANKS) params.set("rank", rank);
-    if (!newestFirst) params.set("sort", "oldest");
+    if (!highRankFirst) params.set("sort", "rank-low");
     if (viewMode === "grid") params.set("view", "grid");
     if (page > 1) params.set("page", String(page));
     const query = params.toString();
     router.replace(query ? `/user/employees?${query}` : "/user/employees", { scroll: false });
-  }, [department, newestFirst, page, rank, router, search, viewMode]);
+  }, [department, highRankFirst, page, rank, router, search, viewMode]);
+
+  // Profile panel open on a phone or tablet: the page behind does not scroll, Escape closes it.
+  useEffect(() => {
+    if (!profileOpen) return;
+    const originalOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const closeOnEscape = (event: KeyboardEvent) => { if (event.key === "Escape") setProfileOpen(false); };
+    document.addEventListener("keydown", closeOnEscape);
+    return () => {
+      document.body.style.overflow = originalOverflow;
+      document.removeEventListener("keydown", closeOnEscape);
+    };
+  }, [profileOpen]);
 
   const openMobileProfile = () => {
     if (window.matchMedia("(max-width: 1199px)").matches) setProfileOpen(true);
@@ -142,19 +157,19 @@ function EmployeesContent() {
   return (
     <>
       <EmployeesHero />
-      <div className="mx-auto box-border w-full min-w-0 max-w-[1440px] px-3 py-3 sm:px-6 sm:py-5 md:px-8 md:py-7">
+      <div className="page-container min-w-0 py-4 sm:py-5 md:py-7">
         <EmployeeFilters
           search={search}
           department={department}
           rank={rank}
           departments={DEPARTMENT_FILTER_OPTIONS}
           ranks={ranks}
-          newestFirst={newestFirst}
+          highRankFirst={highRankFirst}
           onSearchChange={resetPage(setSearch)}
           onDepartmentChange={resetPage(setDepartment)}
           onRankChange={resetPage(setRank)}
           onToggleSort={() => {
-            setNewestFirst((current) => !current);
+            setHighRankFirst((current) => !current);
             setPage(1);
           }}
           onClearFilters={() => {
@@ -228,7 +243,9 @@ function EmptyProfile() {
 
 export default function EmployeesPage() {
   return (
-    <main className="min-h-screen w-full overflow-x-hidden bg-[#f7faf8]">
+    // overflow-x-clip, not overflow-x-hidden: "hidden" turns <main> into a scroll box and the
+    // menu no longer sticks to the top of the screen.
+    <main className="min-h-screen w-full overflow-x-clip bg-[#f7faf8]">
       <Navbar />
       <Suspense fallback={<div className="flex min-h-screen items-center justify-center">Đang tải...</div>}><EmployeesContent /></Suspense>
       <Footer />

@@ -50,7 +50,7 @@ export default function NewsArticle({ item, related }: Props) {
             <h1 className="mt-3 break-words text-left text-2xl font-bold leading-[1.3] text-white md:text-[28px] lg:text-[32px]">
               {item.title}
             </h1>
-            <div className="mt-4 flex-wrap items-center gap-x-5 gap-y-2 text-xs text-white/75 sm:text-sm">
+            <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-white/75 sm:text-sm">
               <span className="flex items-center gap-1.5">
                 <Calendar size={14} aria-hidden="true" /> {item.date}
               </span>

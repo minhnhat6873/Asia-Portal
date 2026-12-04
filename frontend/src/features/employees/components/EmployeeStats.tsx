@@ -24,7 +24,7 @@ export default function EmployeeStats({
           </div>
           <div className="min-w-0">
             <p className="text-sm font-black leading-none text-[#08723d] sm:text-xl">{value}</p>
-            <p className="mt-0.5 truncate text-[9px] text-slate-500 sm:text-xs">{label}</p>
+            <p className="mt-0.5 truncate text-[11px] text-slate-500 sm:text-xs">{label}</p>
           </div>
         </article>
       ))}

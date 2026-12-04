@@ -13,7 +13,7 @@ export default function EmployeesHero() {
         style={{ objectPosition: "70% center" }}
       />
       <div className="absolute inset-0 bg-gradient-to-r from-white/35 via-transparent to-transparent" />
-      <div className="relative z-10 mx-auto flex h-full w-full max-w-7xl items-center px-4 sm:px-6">
+      <div className="page-container relative z-10 flex h-full items-center">
         <div className="flex min-w-0 w-full items-center justify-between gap-6">
           <div className="w-full min-w-0 max-w-full sm:max-w-[680px]">
             <p className="mb-2 text-[11px] font-bold uppercase tracking-[0.2em] text-[#0d5c0d] sm:text-sm">Con người Á Châu</p>
@@ -23,9 +23,9 @@ export default function EmployeesHero() {
             </h1>
             <p className="box-border w-full min-w-0 max-w-full break-words text-xs font-semibold leading-relaxed text-black sm:max-w-xl sm:text-base">
               Mỗi thành viên là một mảnh ghép
-              <br className="hidden min-[769px]:block" />
-              <br className="min-[769px]:hidden" /> quan trọng trong hành trình
-              <br className="min-[769px]:hidden" /> phát triển của Á Châu.
+              <br className="hidden md:block" />
+              <br className="md:hidden" /> quan trọng trong hành trình
+              <br className="md:hidden" /> phát triển của Á Châu.
             </p>
 
           </div>
