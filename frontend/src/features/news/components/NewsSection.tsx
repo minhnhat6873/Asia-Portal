@@ -1,20 +1,17 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { newsCategories, NewsItem } from "@/config/news";
+import { newsArticleHref, newsCategories, type NewsItem } from "@/config/news";
 import { getPublicMedia } from "@/services/media.service";
 import MediaExpiryBadge from "@/components/ui/MediaExpiryBadge";
 import { ArrowRight, Calendar, User, ChevronLeft, ChevronRight, Search, ArrowDownUp, LayoutGrid, Newspaper, Users, Megaphone, RotateCcw, GraduationCap } from "lucide-react";
 import { RichText } from "@/components/ui/RichText";
 import { normalizeSearchText } from "@/utils/normalizeSearchText";
-import { ArticleReaderModal } from "@/features/admin/dashboard/components/ArticleReaderModal";
-import type { MediaPost } from "@/features/admin/dashboard/types";
 
 interface Props {
   preview?: boolean;
-  articleId?: string | null;
 }
 
 function SearchBox({ query, onChange }: { query: string; onChange: (value: string) => void }) {
@@ -41,11 +38,10 @@ function SearchBox({ query, onChange }: { query: string; onChange: (value: strin
   );
 }
 
-function FeaturedEvent({ item, onSelect }: { item: NewsItem; onSelect: () => void }) {
+function FeaturedEvent({ item }: { item: NewsItem }) {
   return (
-    <button
-      type="button"
-      onClick={onSelect}
+    <Link
+      href={newsArticleHref(item.id)}
       className="group mb-12 grid w-full cursor-pointer grid-cols-1 items-center gap-6 text-left md:grid-cols-[1.1fr_1fr]"
     >
       <div className="relative h-80 overflow-hidden rounded-xl md:h-[420px]">
@@ -75,7 +71,7 @@ function FeaturedEvent({ item, onSelect }: { item: NewsItem; onSelect: () => voi
           <span className="inline-flex items-center gap-2"><User size={16} className="shrink-0" aria-hidden="true" />{item.author}</span>
         </div>
       </div>
-    </button>
+    </Link>
   );
 }
 
@@ -96,14 +92,14 @@ const categoryBadgeClass: Record<string, string> = {
   "Đào Tạo": "badge-training",
 };
 
-function HomeNewsPreview({ items, onSelect }: { items: NewsItem[]; onSelect: (item: NewsItem) => void }) {
+function HomeNewsPreview({ items }: { items: NewsItem[] }) {
   const [activeIndex, setActiveIndex] = useState(0);
   if (!items.length) return null;
   const currentIndex = activeIndex % items.length;
   const featured = items[currentIndex];
   const sideItems = items.filter((_, index) => index !== currentIndex);
   const renderSide = (item: NewsItem) => (
-    <button key={item.id} type="button" onClick={() => onSelect(item)} className="group relative min-h-52 w-full overflow-hidden rounded-2xl text-left shadow-md transition hover:-translate-y-1 hover:shadow-lg lg:min-h-0">
+    <Link key={item.id} href={newsArticleHref(item.id)} className="group relative min-h-52 w-full overflow-hidden rounded-2xl text-left shadow-md transition hover:-translate-y-1 hover:shadow-lg lg:min-h-0">
       <Image src={item.image} alt={item.title} fill sizes="(min-width: 1200px) 290px, (min-width: 992px) 25vw, (min-width: 768px) 50vw, 100vw" className="object-cover transition-transform duration-500 group-hover:scale-105" />
       <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/15 to-transparent" />
       <span className={`absolute left-3 top-3 rounded-full px-3 py-1 text-xs font-semibold ${categoryBadgeClass[item.category] ?? "badge-news"}`}>{item.category}</span>
@@ -112,14 +108,14 @@ function HomeNewsPreview({ items, onSelect }: { items: NewsItem[]; onSelect: (it
         <MediaExpiryBadge isExpired={item.isExpired} />
         <p className="mt-2 text-sm text-white/80">{item.date}</p>
       </div>
-    </button>
+    </Link>
   );
   return (
     <div className="grid gap-5 lg:h-[490px] lg:grid-cols-[minmax(0,3fr)_minmax(0,1fr)] lg:items-stretch">
       <div className="group relative min-h-[360px] min-w-0 overflow-hidden rounded-2xl shadow-md lg:min-h-0">
         <Image src={featured.image} alt={featured.title} fill sizes="(min-width: 1200px) 860px, (min-width: 992px) 75vw, 100vw" className="object-cover transition-transform duration-500 group-hover:scale-105" />
         <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/20 to-transparent" />
-        <button type="button" onClick={() => onSelect(featured)} aria-label={`Xem chi tiết ${featured.title}`} className="absolute inset-0 z-10 w-full focus-visible:outline-2 focus-visible:outline-offset-[-4px] focus-visible:outline-white" />
+        <Link href={newsArticleHref(featured.id)} aria-label={`Xem chi tiết ${featured.title}`} className="absolute inset-0 z-10 w-full focus-visible:outline-2 focus-visible:outline-offset-[-4px] focus-visible:outline-white" />
         <span className={`absolute left-5 top-5 rounded-full px-3 py-1.5 text-sm font-semibold ${categoryBadgeClass[featured.category] ?? "badge-news"}`}>{featured.category}</span>
         <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 p-5 text-white sm:p-7">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
@@ -128,7 +124,7 @@ function HomeNewsPreview({ items, onSelect }: { items: NewsItem[]; onSelect: (it
           </div>
           <h3 className="mt-2 text-xl font-bold leading-snug sm:text-2xl">{featured.title}</h3>
           <div className="mt-5 flex flex-wrap items-center justify-between gap-4">
-            <button type="button" onClick={() => onSelect(featured)} className="pointer-events-auto inline-flex items-center gap-2 rounded-full bg-white px-5 py-2.5 text-sm font-bold text-emerald-800 hover:bg-emerald-50">Xem chi tiết <ArrowRight aria-hidden="true" className="h-4 w-4" /></button>
+            <Link href={newsArticleHref(featured.id)} className="pointer-events-auto inline-flex items-center gap-2 rounded-full bg-white px-5 py-2.5 text-sm font-bold text-emerald-800 hover:bg-emerald-50">Xem chi tiết <ArrowRight aria-hidden="true" className="h-4 w-4" /></Link>
             {items.length > 1 && <div className="pointer-events-auto flex items-center gap-2">
               {items.map((item, index) => <button key={item.id} type="button" onClick={() => setActiveIndex(index)} aria-label={`Xem tin ${index + 1}`} aria-pressed={index === currentIndex} className={`h-2.5 w-2.5 rounded-full ${index === currentIndex ? "bg-white" : "bg-white/40 hover:bg-white/70"}`} />)}
               <button type="button" aria-label="Tin trước" onClick={() => setActiveIndex((currentIndex + items.length - 1) % items.length)} className="ml-2 grid h-10 w-10 place-items-center rounded-full bg-white/20 hover:bg-white/30"><ChevronLeft aria-hidden="true" className="h-5 w-5" /></button>
@@ -150,8 +146,7 @@ function parsePublishDate(value: string): number {
   return new Date(Number(year), Number(month) - 1, Number(day)).getTime();
 }
 
-export default function NewsSection({ preview = false, articleId = null }: Props) {
-  const appliedArticleRef = useRef<string | null>(null);
+export default function NewsSection({ preview = false }: Props) {
   const [news, setNews] = useState<NewsItem[]>([]);
   const [featuredNews, setFeaturedNews] = useState<NewsItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -159,24 +154,6 @@ export default function NewsSection({ preview = false, articleId = null }: Props
   const [activeCategory, setActiveCategory] = useState("Tất cả");
   const [searchQuery, setSearchQuery] = useState("");
   const [sortOrder, setSortOrder] = useState<"newest" | "oldest">("newest");
-  const [selectedNews, setSelectedNews] = useState<NewsItem | null>(null);
-  const [readerNews, setReaderNews] = useState<NewsItem | null>(null);
-
-  useEffect(() => {
-    if (preview || !articleId) {
-      appliedArticleRef.current = null;
-      return;
-    }
-    if (appliedArticleRef.current === articleId) return;
-    const item = news.find((entry) => String(entry.id) === articleId);
-    if (!item) return;
-    appliedArticleRef.current = articleId;
-    queueMicrotask(() => {
-      setSelectedNews(item);
-      setReaderNews(item);
-    });
-  }, [articleId, news, preview]);
-
   const loadNews = useCallback(async (signal?: AbortSignal) => {
     try {
       const [result, featuredResult] = await Promise.all([
@@ -186,8 +163,6 @@ export default function NewsSection({ preview = false, articleId = null }: Props
       ]);
       setNews(result.items);
       setFeaturedNews(featuredResult.items);
-      setReaderNews((current) => current ? [...result.items, ...featuredResult.items].find((item) => item.id === current.id) ?? null : null);
-      setSelectedNews((current) => current ? result.items.find((item) => item.id === current.id) ?? null : null);
       setLoadError(null);
     } catch (error) {
       if (!signal?.aborted) {
@@ -230,21 +205,12 @@ export default function NewsSection({ preview = false, articleId = null }: Props
     setActiveCategory(newsCategories[0]);
   };
 
-  const openArticle = (item: NewsItem) => {
-    setSelectedNews(item);
-    setReaderNews(item);
-  };
   // Keep search results in the grid instead of the featured layout.
   const showFeatured = !preview && !isSearching && activeCategory === newsCategories[0];
   const featuredEvent = showFeatured
     ? featuredNews[0] ?? null
     : null;
   const gridItems = featuredEvent ? sortedItems.filter((item) => item.id !== featuredEvent.id) : sortedItems;
-  const selectedItem =
-    !preview && selectedNews && sortedItems.some((item) => item.id === selectedNews.id)
-      ? selectedNews
-      : null;
-
   return (
     <section className={preview ? "overflow-x-clip bg-white py-8 sm:py-12 xl:py-16" : "overflow-x-clip bg-white pb-8 sm:pb-12 xl:pb-16"}>
         {/* Header: picture across the whole width (outside the page frame, so no 100vw that also counts the scrollbar). */}
@@ -372,35 +338,25 @@ export default function NewsSection({ preview = false, articleId = null }: Props
         {isLoading && <div role="status" className="mb-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3"><span className="sr-only">Đang tải tin tức...</span>{[0, 1, 2].map((item) => <div key={item} aria-hidden="true" className="h-64 animate-pulse rounded-2xl bg-slate-100" />)}</div>}
         {!isLoading && loadError && <div role="alert" className="mb-8 rounded-2xl border border-rose-200 bg-rose-50 p-8 text-center text-sm text-rose-700"><p>{loadError}</p><button type="button" onClick={() => { setIsLoading(true); void loadNews(); }} className="mt-3 rounded-xl bg-rose-600 px-4 py-2 font-bold text-white">Thử lại</button></div>}
         {featuredEvent && (
-          <FeaturedEvent item={featuredEvent} onSelect={() => openArticle(featuredEvent)} />
+          <FeaturedEvent item={featuredEvent} />
         )}
-        {preview ? (sortedItems.length ? <HomeNewsPreview items={sortedItems} onSelect={openArticle} /> : !isLoading && !loadError ? <p className="py-8 text-center text-sm text-slate-500">Chưa có bài đăng nổi bật.</p> : null) : <div>
+        {preview ? (sortedItems.length ? <HomeNewsPreview items={sortedItems} /> : !isLoading && !loadError ? <p className="py-8 text-center text-sm text-slate-500">Chưa có bài đăng nổi bật.</p> : null) : <div>
           <div
           // Phones 1 column, 2 from sm (576px), 3 from lg (992px).
-          className={`grid grid-cols-1 gap-4 sm:gap-5 ${
-            preview ? "md:grid-cols-2 xl:grid-cols-4" : "sm:grid-cols-2 lg:grid-cols-3"
-          }`}
+          className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3"
         >
-            {gridItems.map((item, index) => (
-              <div
+            {gridItems.map((item) => (
+              <Link
+                href={newsArticleHref(item.id)}
                 key={item.id}
                 id={`news-card-${item.id}`}
-                onClick={preview ? undefined : () => openArticle(item)}
-                className={`group relative h-56 sm:h-64 scroll-mt-24 cursor-pointer overflow-hidden rounded-2xl shadow-md transition-all hover:-translate-y-1 hover:shadow-xl ${preview && index === 0 ? "xl:col-span-2" : ""} ${!preview && selectedItem?.id === item.id ? "ring-2 ring-[#087a43] ring-offset-4" : ""}`}
+                className="group relative h-56 cursor-pointer scroll-mt-24 overflow-hidden rounded-2xl shadow-md transition-all hover:-translate-y-1 hover:shadow-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 sm:h-64"
               >
-                {preview && (
-                  <Link
-                    href={`/user/news?article=${encodeURIComponent(String(item.id))}`}
-                    scroll={false}
-                    aria-label={item.title}
-                    className="absolute inset-0 z-10 rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-[-4px] focus-visible:outline-[#f5c800]"
-                  />
-                )}
                 <Image
                   src={item.image}
                   alt={item.title}
                   fill
-                  sizes={preview && index === 0 ? "(min-width: 768px) 50vw, 100vw" : "(min-width: 1200px) 380px, (min-width: 992px) 33vw, (min-width: 576px) 50vw, 100vw"}
+                  sizes={"(min-width: 1200px) 380px, (min-width: 992px) 33vw, (min-width: 576px) 50vw, 100vw"}
                   className="object-cover transition-transform duration-500 group-hover:scale-105"
                 />
                 {/* Overlay */}
@@ -418,7 +374,7 @@ export default function NewsSection({ preview = false, articleId = null }: Props
 
                   {/* Bottom: title + date */}
                   <div>
-                    <h3 className={`mb-2 line-clamp-2 font-bold leading-snug text-white ${preview && index === 0 ? "text-lg" : "text-sm"}`}>
+                    <h3 className={`mb-2 line-clamp-2 font-bold leading-snug text-white `}>
                       {item.title}
                     </h3>
                     <div className="flex items-center justify-between">
@@ -429,29 +385,10 @@ export default function NewsSection({ preview = false, articleId = null }: Props
                     </div>
                   </div>
                 </div>
-              </div>
+              </Link>
             ))}
           </div>
         </div>}
-
-        {readerNews && <ArticleReaderModal
-          post={{
-            id: String(readerNews.id),
-            title: readerNews.title,
-            category: readerNews.category,
-            summary: readerNews.summaryHtml ?? readerNews.excerpt,
-            content: readerNews.content,
-            coverImage: readerNews.image,
-            authorDepartment: readerNews.author,
-            publishDate: readerNews.date,
-            expiryDate: readerNews.expiryDate,
-            publishIndefinitely: readerNews.publishIndefinitely,
-            isExpired: readerNews.isExpired,
-            status: "published",
-          } satisfies MediaPost}
-          onClose={() => setReaderNews(null)}
-          showAdminActions={false}
-        />}
 
         {/* No results */}
         {!isLoading && !loadError && searched.length === 0 && (
