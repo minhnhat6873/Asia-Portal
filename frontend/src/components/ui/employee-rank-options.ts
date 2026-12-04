@@ -33,6 +33,12 @@ const rankByValue = new Map<string, string>(
   EMPLOYEE_RANK_OPTIONS_UI.map(({ value, label }) => [value, label]),
 );
 
+/** Seniority for sorting: 0 = CEO (highest), as in EMPLOYEE_RANK_OPTIONS_UI; a missing or unknown rank comes last. */
+export function getEmployeeRankWeight(value?: string): number {
+  const index = EMPLOYEE_RANK_OPTIONS_UI.findIndex((option) => option.value === value);
+  return index === -1 ? EMPLOYEE_RANK_OPTIONS_UI.length : index;
+}
+
 export function getEmployeeRankLabel(value?: string): string {
   if (!value) return "Chưa cập nhật";
   return rankByValue.get(value) ?? value;

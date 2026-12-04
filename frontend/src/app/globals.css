@@ -26,6 +26,23 @@
 }
 
 /*
+ * Tailwind v4 leaves buttons with the arrow cursor: every enabled button shows the hand.
+ * In the base layer, so a cursor-* class on a button (e.g. cursor-default) still wins.
+ */
+@layer base {
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]) {
+    cursor: pointer;
+  }
+
+  /* The browser's own "×" in search fields: a little away from the edge, with the hand cursor. */
+  input[type="search"]::-webkit-search-cancel-button {
+    margin-right: 0.5rem;
+    cursor: pointer;
+  }
+}
+
+/*
  * Shared page frame: follows the screen width, never wider than 1200px (xl and up), so the
  * header, sections and footer line up. 16px side gutter, 24px from sm (576px).
  */
@@ -525,6 +542,13 @@ body {
   background: #64748b;
 }
 
+/* Article text never wider than the screen: long links break, pictures and videos shrink, wide tables scroll on their own. */
+.rich-content { overflow-wrap: anywhere; }
+.rich-content :is(img, video) { max-width: 100%; height: auto; }
+.rich-content iframe { max-width: 100%; }
+@media (width < 768px) {
+  .rich-content table { display: block; max-width: 100%; overflow-x: auto; }
+}
 .rich-content p { margin: 0.75rem 0; }
 .rich-content h1, .rich-content h2, .rich-content h3, .rich-content h4, .rich-content h5, .rich-content h6 { margin: 1rem 0 0.5rem; font-weight: 800; line-height: 1.25; color: #16241a; }
 .rich-content h1 { font-size: 1.875rem; }

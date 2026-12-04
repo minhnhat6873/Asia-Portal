@@ -423,7 +423,8 @@ export function ArticleReaderModal({ post, onClose, onEdit, onDelete, showAdminA
           <div className={`flex items-center justify-between gap-3 ${showAdminActions ? "px-4 py-3 sm:px-6" : "px-4 py-4 sm:px-7 sm:py-5"}`}>
             <div className="min-w-0">
               <p className={`${showAdminActions ? "text-xs" : "text-xs sm:text-sm"} font-bold uppercase tracking-wider ${isDark ? "text-emerald-300" : "text-emerald-700"}`}>Trình đọc bài viết</p>
-              <h2 className={`${showAdminActions ? "truncate text-base sm:text-lg font-black" : "mt-3 break-words text-left text-2xl font-bold leading-[1.3] md:text-[28px] lg:text-[32px]"}`}>{post.title}</h2>
+              {/* Staff view on phones: the title is already at the top of the article, the header keeps the room for reading. */}
+              <h2 className={`${showAdminActions ? "truncate text-base sm:text-lg font-black" : "mt-3 hidden break-words text-left text-2xl font-bold leading-[1.3] md:block md:text-[28px] lg:text-[32px]"}`}>{post.title}</h2>
             </div>
             <button type="button" data-reader-close onClick={closeReader} {...tooltip("Đóng bài viết")} className="shrink-0 rounded-full p-2 text-slate-500 hover:bg-slate-100 hover:text-slate-900"><X className="h-5 w-5" /></button>
           </div>

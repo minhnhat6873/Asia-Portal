@@ -54,7 +54,7 @@ function FeaturedEvent({ item, onSelect }: { item: NewsItem; onSelect: () => voi
           alt={item.title}
           fill
           priority
-          sizes="(min-width: 768px) 50vw, 100vw"
+          sizes="(min-width: 1200px) 600px, (min-width: 768px) 50vw, 100vw"
           className="object-cover transition-transform duration-500 group-hover:scale-105"
         />
       </div>
@@ -62,7 +62,7 @@ function FeaturedEvent({ item, onSelect }: { item: NewsItem; onSelect: () => voi
         <span className={`mb-3 inline-block rounded-full px-2.5 py-1 text-xs font-semibold leading-none ${categoryBadgeClass[item.category]}`}>
           {item.category}
         </span>
-        <h3 className="mb-3 text-3xl font-black leading-tight text-[#16241a] md:text-4xl">{item.title}</h3>
+        <h3 className="mb-3 text-2xl font-black leading-tight text-[#16241a] sm:text-3xl lg:text-4xl">{item.title}</h3>
         {item.isExpired && (
           <div className="mb-4">
             <MediaExpiryBadge isExpired />
@@ -223,8 +223,7 @@ export default function NewsSection({ preview = false, articleId = null }: Props
     return sortOrder === "newest" ? difference : -difference;
   });
   const isSearching = searchQuery.trim() !== "";
-  // Matches the Employees filter bar: the reset button only appears once
-  // something is actually filtered.
+  // The reset button can only be pressed once something is actually filtered.
   const hasActiveFilters = searchQuery.trim() !== "" || activeCategory !== newsCategories[0];
   const clearFilters = () => {
     setSearchQuery("");
@@ -248,10 +247,9 @@ export default function NewsSection({ preview = false, articleId = null }: Props
 
   return (
     <section className={preview ? "overflow-x-clip bg-white py-8 sm:py-12 xl:py-16" : "overflow-x-clip bg-white pb-8 sm:pb-12 xl:pb-16"}>
-      <div className="page-container">
-        {/* Header */}
+        {/* Header: picture across the whole width (outside the page frame, so no 100vw that also counts the scrollbar). */}
         {!preview && (
-          <div className="relative left-1/2 mb-8 h-56 w-screen -translate-x-1/2 overflow-hidden sm:h-64 xl:h-75">
+          <div className="relative mb-8 h-56 w-full overflow-hidden sm:h-64 xl:h-75">
             <Image
               src="/assets/images/truyenthong1.png"
               alt="Tin tức và truyền thông"
@@ -277,6 +275,7 @@ export default function NewsSection({ preview = false, articleId = null }: Props
             </div>
           </div>
         )}
+      <div className="page-container">
         <div className={preview ? "mb-7 flex flex-col items-start gap-4 sm:mb-10 sm:flex-row sm:items-end sm:justify-between sm:gap-6" : "hidden"}>
           <div className="max-w-2xl">
             <p className="mb-2 text-[10px] font-extrabold uppercase tracking-[0.28em] text-[#16894a] sm:mb-3 sm:text-xs">
@@ -314,37 +313,39 @@ export default function NewsSection({ preview = false, articleId = null }: Props
               <SearchBox query={searchQuery} onChange={setSearchQuery} />
             </div>
             <div className="px-5 pb-4 pt-5 sm:px-6">
-              <div role="group" aria-label="Danh mục tin tức" className="flex flex-wrap gap-2">
+              {/*
+                Fixed places, so nothing moves when a category is picked: a grid (2 columns on
+                phones, 3 from sm, all 6 in a row from xl), every chip keeps room for the count,
+                and the clear button is always there (greyed out while nothing is filtered).
+              */}
+              <div role="group" aria-label="Danh mục tin tức" className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-6">
                 {newsCategories.map((category) => {
                   const Icon = categoryIcons[category] ?? Newspaper;
                   const isActive = activeCategory === category;
-                  // Only the chip matching the active category carries a number.
-                  // Its value is the result count after applying BOTH the category
-                  // and the search keyword, so searching rewrites the badge on the
-                  // chip that is currently selected.
-                  const showCount = activeCategory === category;
+                  // Only the chip matching the active category shows a number: the result count
+                  // after BOTH the category and the search keyword. The others keep the space empty.
                   return (
                     <button
                       key={category}
                       type="button"
                       aria-pressed={isActive}
                       onClick={() => setActiveCategory(category)}
-                      className={`inline-flex min-h-11 items-center gap-2 rounded-xl px-3 py-2.5 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#087a43] sm:gap-2.5 sm:px-4 ${isActive ? "bg-[#087a43] text-white shadow-[0_4px_12px_rgba(8,122,67,0.18)]" : "bg-[#f5f7f6] text-slate-600 hover:bg-[#edf7ef] hover:text-[#087a43]"}`}
+                      className={`flex min-h-11 min-w-0 items-center gap-2 rounded-xl px-3 py-2.5 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#087a43] sm:gap-2.5 sm:px-4 ${isActive ? "bg-[#087a43] text-white shadow-[0_4px_12px_rgba(8,122,67,0.18)]" : "bg-[#f5f7f6] text-slate-600 hover:bg-[#edf7ef] hover:text-[#087a43]"}`}
                     >
-                      <Icon size={17} aria-hidden="true" />
-                      {category}
-                      {showCount && (
-                        <span
-                          aria-label={`${sortedItems.length} bài viết`}
-                          className={`flex h-5 min-w-5 items-center justify-center rounded-md px-1 text-[11px] font-bold ${isActive ? "bg-white/20 text-white" : "bg-white text-slate-500"}`}
-                        >
-                          {sortedItems.length}
-                        </span>
-                      )}
+                      <Icon size={17} aria-hidden="true" className="shrink-0" />
+                      <span className="min-w-0 truncate">{category}</span>
+                      <span
+                        aria-label={isActive ? `${sortedItems.length} bài viết` : undefined}
+                        aria-hidden={isActive ? undefined : true}
+                        className={`ml-auto flex h-5 min-w-5 shrink-0 items-center justify-center rounded-md px-1 text-[11px] font-bold ${isActive ? "bg-white/20 text-white" : "invisible"}`}
+                      >
+                        {isActive ? sortedItems.length : 0}
+                      </span>
                     </button>
                   );
                 })}
-                <span aria-hidden="true" className="mx-1 hidden h-6 w-px self-center bg-[#e2ebe5] sm:block" />
+              </div>
+              <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[#e2ebe5] pt-3">
                 <button
                   type="button"
                   onClick={() => setSortOrder((current) => current === "newest" ? "oldest" : "newest")}
@@ -355,29 +356,29 @@ export default function NewsSection({ preview = false, articleId = null }: Props
                   <ArrowDownUp size={17} aria-hidden="true" className="text-[#087a43]" />
                   {sortOrder === "newest" ? "Mới nhất" : "Cũ nhất"}
                 </button>
-                {hasActiveFilters && (
-                  <button
-                    type="button"
-                    onClick={clearFilters}
-                    className="inline-flex min-h-11 items-center gap-2 rounded-xl border-green-100 bg-green-50 px-3 py-2.5 text-sm font-bold text-[#087a43] shadow-[0_2px_8px_rgba(15,73,45,0.06)] transition-colors hover:bg-green-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#087a43] sm:gap-2.5 sm:px-4"
-                  >
-                    <RotateCcw size={17} aria-hidden="true" /> Xóa tất cả bộ lọc
-                  </button>
-                )}
+                <button
+                  type="button"
+                  onClick={clearFilters}
+                  disabled={!hasActiveFilters}
+                  className="inline-flex min-h-11 items-center gap-2 rounded-xl border-green-100 bg-green-50 px-3 py-2.5 text-sm font-bold text-[#087a43] shadow-[0_2px_8px_rgba(15,73,45,0.06)] transition-colors hover:bg-green-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#087a43] disabled:bg-[#f5f7f6] disabled:text-slate-400 disabled:shadow-none sm:gap-2.5 sm:px-4"
+                >
+                  <RotateCcw size={17} aria-hidden="true" /> Xóa tất cả bộ lọc
+                </button>
               </div>
             </div>
           </div>
         )}
         {/* News Grid */}
-        {isLoading && <div role="status" className="mb-8 grid gap-5 md:grid-cols-3"><span className="sr-only">Đang tải tin tức...</span>{[0, 1, 2].map((item) => <div key={item} aria-hidden="true" className="h-64 animate-pulse rounded-2xl bg-slate-100" />)}</div>}
+        {isLoading && <div role="status" className="mb-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3"><span className="sr-only">Đang tải tin tức...</span>{[0, 1, 2].map((item) => <div key={item} aria-hidden="true" className="h-64 animate-pulse rounded-2xl bg-slate-100" />)}</div>}
         {!isLoading && loadError && <div role="alert" className="mb-8 rounded-2xl border border-rose-200 bg-rose-50 p-8 text-center text-sm text-rose-700"><p>{loadError}</p><button type="button" onClick={() => { setIsLoading(true); void loadNews(); }} className="mt-3 rounded-xl bg-rose-600 px-4 py-2 font-bold text-white">Thử lại</button></div>}
         {featuredEvent && (
           <FeaturedEvent item={featuredEvent} onSelect={() => openArticle(featuredEvent)} />
         )}
         {preview ? (sortedItems.length ? <HomeNewsPreview items={sortedItems} onSelect={openArticle} /> : !isLoading && !loadError ? <p className="py-8 text-center text-sm text-slate-500">Chưa có bài đăng nổi bật.</p> : null) : <div>
           <div
+          // Phones 1 column, 2 from sm (576px), 3 from lg (992px).
           className={`grid grid-cols-1 gap-4 sm:gap-5 ${
-            preview ? "md:grid-cols-2 xl:grid-cols-4" : "md:grid-cols-3"
+            preview ? "md:grid-cols-2 xl:grid-cols-4" : "sm:grid-cols-2 lg:grid-cols-3"
           }`}
         >
             {gridItems.map((item, index) => (
@@ -399,7 +400,7 @@ export default function NewsSection({ preview = false, articleId = null }: Props
                   src={item.image}
                   alt={item.title}
                   fill
-                  sizes={preview && index === 0 ? "(min-width: 768px) 50vw, 100vw" : "(min-width: 768px) 25vw, 100vw"}
+                  sizes={preview && index === 0 ? "(min-width: 768px) 50vw, 100vw" : "(min-width: 1200px) 380px, (min-width: 992px) 33vw, (min-width: 576px) 50vw, 100vw"}
                   className="object-cover transition-transform duration-500 group-hover:scale-105"
                 />
                 {/* Overlay */}

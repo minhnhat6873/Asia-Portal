@@ -73,10 +73,11 @@ function AboutJourneyHero() {
         alt="Trụ sở Asia Food & Beverage co.ltd và phong cảnh Việt Nam"
         className="absolute inset-x-0 top-0 -z-20 h-full w-full object-cover object-top"
       />
-      <div className="relative mx-auto flex min-h-[440px] max-w-[1318px] items-start justify-between gap-10 px-6 pt-12 sm:px-10 lg:min-h-[clamp(380px,27.4vw,560px)] lg:px-8 lg:pt-[4.1%] xl:px-0">
-        <div className="max-w-[470px] text-white lg:w-[36%]">
+      {/* Text in the 1200px page frame; the min height still follows the screen width so the text stays over the sky of the picture. */}
+      <div className="page-container relative flex min-h-[440px] items-start justify-between gap-10 pt-12 lg:min-h-[clamp(380px,27.4vw,560px)] lg:pt-12">
+        <div className="max-w-[470px] text-white lg:w-[40%]">
           <p className="mb-5 text-[12px] font-black uppercase tracking-[0.17em] text-[#ffd400]">About Asia</p>
-          <h1 className="font-sans text-[42px] font-black uppercase leading-[1.02] tracking-[-0.035em] sm:text-[54px] lg:text-[clamp(40px,3.9vw,64px)]">
+          <h1 className="font-sans text-[42px] font-black uppercase leading-[1.02] tracking-[-0.035em] sm:text-[54px] lg:text-[42px] xl:text-[48px]">
             Hành trình<br />
             <span className="text-[#ffd400]">phát triển</span>
           </h1>
@@ -104,24 +105,25 @@ function AboutJourneyHero() {
         </div>
       </div>
 
-      <div className="relative mx-auto px-6 pb-12 pt-12 sm:px-10 lg:max-w-[1370px] lg:px-7 lg:pt-8 xl:px-0">
+      <div className="page-container relative pb-12 pt-12 lg:pt-8">
         <header className="mt-36 text-center sm:mt-0">
           <div className="flex items-center justify-center gap-4 font-sans text-[10px] font-black uppercase tracking-[0.3em] text-[#125d4d] sm:text-[12px]">
             <span className="h-px w-12 bg-[#c58a32]" />
             Giá trị chúng tôi theo đuổi
             <span className="h-px w-12 bg-[#c58a32]" />
           </div>
-          <h2 className="mt-2 font-[Georgia] text-[46px] italic leading-none tracking-[-0.045em] text-[#064e3b] sm:text-[64px] lg:text-[clamp(52px,5vw,76px)]">
+          <h2 className="mt-2 font-[Georgia] text-[46px] italic leading-none tracking-[-0.045em] text-[#064e3b] sm:text-[60px] xl:text-[68px]">
             Growing <span className="text-[#ca8414]">Together</span>
           </h2>
           <p className="mt-2 font-[Georgia] text-[15px] text-[#25324a] sm:text-[19px]">Cùng nhau phát triển – Lan tỏa giá trị Việt</p>
         </header>
 
-        <div className="mt-8 grid gap-5 md:grid-cols-[1.12fr_1fr_1.04fr] lg:mt-[3.1%]">
-          <article className="px-1 py-2 lg:pr-8">
-            <h3 className="font-[Cambria] text-[31px] font-black leading-tight text-[#062f27] drop-shadow-[0_1px_1px_rgba(255,255,255,0.65)] lg:text-[clamp(28px,2.55vw,42px)]">Sứ mệnh &amp; Tầm nhìn</h3>
+        {/* Phones: one under the other. md (768px): the intro across, the two cards side by side. lg (992px): three columns. */}
+        <div className="mt-8 grid gap-5 md:grid-cols-2 lg:mt-10 lg:grid-cols-[1.12fr_1fr_1.04fr]">
+          <article className="px-1 py-2 md:col-span-2 lg:col-span-1 lg:pr-8">
+            <h3 className="font-[Cambria] text-[31px] font-black leading-tight text-[#062f27] drop-shadow-[0_1px_1px_rgba(255,255,255,0.65)] lg:text-[28px] xl:text-[32px]">Sứ mệnh &amp; Tầm nhìn</h3>
             <div className="mt-3 h-[3px] w-14 rounded-full bg-[#9b5308]" />
-            <p className="mt-4 font-sans text-[15px] font-semibold leading-[1.6] text-[#142f2b] drop-shadow-[0_1px_1px_rgba(255,255,255,0.7)] lg:text-[clamp(14px,1.2vw,18px)]">
+            <p className="mt-4 font-sans text-[15px] font-semibold leading-[1.6] text-[#142f2b] drop-shadow-[0_1px_1px_rgba(255,255,255,0.7)]">
               Chúng tôi kiên định với sứ mệnh kiến tạo giá trị từ những nguyên liệu tự nhiên của Việt Nam và hướng đến tầm nhìn đưa thương hiệu Việt vươn xa trên bản đồ nước giải khát toàn cầu.
             </p>
             <Link href="#" className="mt-4 inline-flex items-center gap-4 rounded-full border-2 border-[#dc932d] bg-white/55 px-6 py-2.5 font-sans text-[15px] font-extrabold text-[#b7650b] shadow-[0_5px_16px_rgba(181,105,20,0.18)] backdrop-blur-[3px] transition hover:border-[#efab45] hover:bg-white/75 hover:text-[#9d5005] lg:text-[16px]">
@@ -133,9 +135,9 @@ function AboutJourneyHero() {
           <article className="relative overflow-hidden rounded-[18px] border border-[#eadfc8] bg-[#fffdf7]/90 px-7 py-5 shadow-[0_8px_24px_rgba(101,83,47,0.08)] backdrop-blur-[2px] lg:min-h-[270px]">
             <div className="flex items-center gap-5">
               <span className="flex h-[62px] w-[62px] shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#dfad43] to-[#ae6c08] text-white shadow-md"><Gem size={29} /></span>
-              <h3 className="font-[Cambria] text-[26px] font-bold uppercase text-[#13392f] lg:text-[clamp(22px,1.9vw,30px)]">Sứ mệnh</h3>
+              <h3 className="font-[Cambria] text-[26px] font-bold uppercase text-[#13392f] lg:text-[24px]">Sứ mệnh</h3>
             </div>
-            <p className="mt-3 font-sans text-[15px] leading-[1.48] text-[#344155] lg:text-[clamp(13px,1.13vw,17px)]">
+            <p className="mt-3 font-sans text-[15px] leading-[1.48] text-[#344155]">
               Kiến tạo những sản phẩm nước giải khát chất lượng từ nguồn nguyên liệu đặc trưng của Việt Nam, kết hợp công nghệ, đổi mới sáng tạo và năng lực sản xuất để đáp ứng đa dạng nhu cầu của thị trường trong nước và quốc tế.
             </p>
             <Leaf className="absolute -bottom-6 -right-5 h-32 w-32 rotate-[-18deg] text-[#cdb16b]/45" strokeWidth={1.1} />
@@ -144,20 +146,20 @@ function AboutJourneyHero() {
           <article className="relative overflow-hidden rounded-[18px] border border-[#b9dfd0] bg-[#e9f9f1]/90 px-7 py-5 shadow-[0_8px_24px_rgba(25,99,72,0.08)] backdrop-blur-[2px] lg:min-h-[270px]">
             <div className="flex items-center gap-5">
               <span className="flex h-[62px] w-[62px] shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#279768] to-[#075944] text-white shadow-md"><Target size={30} /></span>
-              <h3 className="font-[Cambria] text-[26px] font-bold uppercase text-[#13392f] lg:text-[clamp(22px,1.9vw,30px)]">Tầm nhìn</h3>
+              <h3 className="font-[Cambria] text-[26px] font-bold uppercase text-[#13392f] lg:text-[24px]">Tầm nhìn</h3>
             </div>
-            <p className="mt-3 font-sans text-[15px] leading-[1.48] text-[#344155] lg:text-[clamp(13px,1.13vw,17px)]">
+            <p className="mt-3 font-sans text-[15px] leading-[1.48] text-[#344155]">
               Trở thành doanh nghiệp nước giải khát Việt Nam được tin chọn trên thị trường toàn cầu, sở hữu những thương hiệu có bản sắc riêng và đưa sản phẩm, nguyên liệu cùng hương vị Việt Nam đến với người tiêu dùng trên thế giới.
             </p>
           </article>
         </div>
 
-        <div className="mt-5 ml-auto grid max-w-[820px] grid-cols-1 gap-2 rounded-[22px] border border-white/80 bg-white/78 p-3 font-sans text-[14px] font-bold leading-[1.35] text-[#153f34] shadow-[0_14px_38px_rgba(43,73,56,0.2)] backdrop-blur-md sm:grid-cols-3 lg:mt-[1.6%] lg:text-[15px]">
-          <div className="flex min-h-[76px] items-center justify-center gap-4 rounded-2xl px-4 py-3 transition-colors hover:bg-emerald-50/80 sm:border-r sm:border-[#c8b17d]/70 sm:rounded-none">
+        <div className="mt-5 ml-auto grid max-w-[820px] grid-cols-1 gap-2 rounded-[22px] border border-white/80 bg-white/78 p-3 font-sans text-[14px] font-bold leading-[1.35] text-[#153f34] shadow-[0_14px_38px_rgba(43,73,56,0.2)] backdrop-blur-md md:grid-cols-3 lg:mt-6 lg:text-[15px]">
+          <div className="flex min-h-[76px] items-center justify-center gap-4 rounded-2xl px-4 py-3 transition-colors hover:bg-emerald-50/80 md:border-r md:border-[#c8b17d]/70 md:rounded-none">
             <Leaf size={50} className="shrink-0 rounded-full bg-gradient-to-br from-[#087354] to-[#034c3a] p-3 text-white shadow-[0_7px_18px_rgba(4,92,66,0.28)]" />
             <span>Từ Việt Nam<br /><strong className="font-extrabold text-[#087354]">đến thế giới</strong></span>
           </div>
-          <div className="flex min-h-[76px] items-center justify-center gap-4 rounded-2xl px-4 py-3 transition-colors hover:bg-emerald-50/80 sm:border-r sm:border-[#c8b17d]/70 sm:rounded-none">
+          <div className="flex min-h-[76px] items-center justify-center gap-4 rounded-2xl px-4 py-3 transition-colors hover:bg-emerald-50/80 md:border-r md:border-[#c8b17d]/70 md:rounded-none">
             <Globe size={50} className="shrink-0 rounded-full border-[3px] border-[#087354] bg-white/80 p-2.5 text-[#087354] shadow-[0_7px_18px_rgba(4,92,66,0.16)]" />
             <span>Hơn <strong className="text-[18px] font-black text-[#087354]">20+</strong><br />quốc gia và vùng lãnh thổ</span>
           </div>
@@ -226,11 +228,12 @@ export default function VeWanaPage() {
           2. ABOUT — White, 2 columns
          ══════════════════════════════════ */}
       <section className="order-2 bg-white py-8 sm:py-10 xl:py-14">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6">
-          <div className="relative isolate overflow-hidden rounded-[26px] bg-white px-0 py-3 sm:px-8 sm:py-8 md:px-10 lg:px-10 lg:py-10">
+        <div className="page-container">
+          <div className="relative isolate overflow-hidden rounded-[26px] bg-white py-3 sm:py-6 lg:py-8">
 
-            <div className="relative z-10 grid grid-cols-1 items-start gap-7 xl:grid-cols-[0.95fr_1.05fr] xl:items-center xl:gap-10">
-              <div className="max-w-[540px]">
+            {/* Text above the video until lg (992px), side by side from lg. */}
+            <div className="relative z-10 grid grid-cols-1 items-start gap-7 lg:grid-cols-[0.95fr_1.05fr] lg:items-center lg:gap-10">
+              <div className="lg:max-w-[540px]">
                 <p className="section-label mb-2">Về chúng tôi</p>
                 <h2 className="text-2xl font-black leading-[1.18] text-slate-900 sm:text-[2rem] xl:text-[2.15rem]">
                   ASIA FOOD &amp; BEVERAGE<br />
@@ -285,7 +288,8 @@ export default function VeWanaPage() {
                   )}
                 </div>
 
-                <div className="mt-5 grid grid-cols-2 gap-x-5 gap-y-4 border-t border-gray-100 pt-5">
+                {/* 2 × 2, but all four in a row on md (768–991px) where the video spans the whole width. */}
+                <div className="mt-5 grid grid-cols-2 gap-x-5 gap-y-4 border-t border-gray-100 pt-5 md:grid-cols-4 lg:grid-cols-2">
                   {stats.map((s) => {
                     const Icon = s.icon;
                     return (
@@ -318,7 +322,7 @@ export default function VeWanaPage() {
           4. TIMELINE — White
          ══════════════════════════════════ */}
       <section className="bg-white py-8 sm:py-12 xl:py-16">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6">
+        <div className="page-container">
           <div className="grid min-w-0 grid-cols-1 gap-8 md:gap-10 xl:grid-cols-[280px_minmax(0,1fr)] xl:gap-10">
             <div className="pt-2">
               <p className="section-label mb-3">Hành trình phát triển</p>
@@ -382,18 +386,32 @@ export default function VeWanaPage() {
                 </div>
               </div>
 
-              <div key={activeMilestone} className="profile-in-right motion-reduce:animate-none mt-5 grid min-w-0 overflow-hidden sm:mt-8 rounded-2xl bg-[linear-gradient(100deg,#ffffff_0%,#f0f9f0_100%)] shadow-[0_10px_28px_rgba(22,91,35,0.1)] md:grid-cols-[minmax(0,0.9fr)_minmax(0,1fr)]">
-                <div className="relative aspect-video min-h-[190px] md:aspect-auto md:min-h-[220px]">
+              {/*
+                Same height whichever step is shown: every step's text sits in the same grid cell,
+                only the active one visible. Otherwise the steps changing every 3 s made the page
+                below jump (iPhone does not hold the reading position when content above changes).
+              */}
+              <div className="mt-5 grid min-w-0 overflow-hidden sm:mt-8 rounded-2xl bg-[linear-gradient(100deg,#ffffff_0%,#f0f9f0_100%)] shadow-[0_10px_28px_rgba(22,91,35,0.1)] md:grid-cols-[minmax(0,0.9fr)_minmax(0,1fr)]">
+                <div className="relative aspect-video min-h-[190px] overflow-hidden md:aspect-auto md:min-h-[220px]">
                   <img
+                    key={activeMilestone}
                     src={selectedMilestone.image}
                     alt={selectedMilestone.event}
-                    className="absolute inset-0 h-full w-full object-cover"
+                    className="profile-in-right absolute inset-0 h-full w-full object-cover motion-reduce:animate-none"
                   />
                 </div>
-                <div className="p-4 sm:p-6 md:p-7">
-                  <p className="text-sm font-bold text-[#16812a]">{selectedMilestone.date}</p>
-                  <h3 className="mt-1 text-xl font-black text-gray-900">{selectedMilestone.event}</h3>
-                  <p className="mt-4 text-sm leading-relaxed text-gray-500">{selectedMilestone.desc}</p>
+                <div className="grid p-4 sm:p-6 md:p-7">
+                  {milestones.map((milestone, index) => (
+                    <div
+                      key={milestone.year}
+                      aria-hidden={index === activeMilestone ? undefined : true}
+                      className={`col-start-1 row-start-1 ${index === activeMilestone ? "profile-in-right motion-reduce:animate-none" : "invisible"}`}
+                    >
+                      <p className="text-sm font-bold text-[#16812a]">{milestone.date}</p>
+                      <h3 className="mt-1 text-xl font-black text-gray-900">{milestone.event}</h3>
+                      <p className="mt-4 text-sm leading-relaxed text-gray-500">{milestone.desc}</p>
+                    </div>
+                  ))}
                 </div>
               </div>
             </div>
@@ -417,7 +435,7 @@ function GrowingTogetherBanner() {
           className="absolute inset-0 h-full w-full object-cover"
         />
         <div className="absolute inset-0 bg-[linear-gradient(90deg,rgba(255,255,255,0.96)_0%,rgba(255,255,255,0.86)_37%,rgba(255,255,255,0.24)_62%,rgba(255,255,255,0.02)_100%)]" />
-        <div className="relative z-10 flex min-h-[280px] items-center px-4 py-8 sm:min-h-[320px] sm:px-10 sm:py-10 lg:px-16">
+        <div className="page-container relative z-10 flex min-h-[280px] items-center py-8 sm:min-h-[320px] sm:py-10">
           <div className="max-w-[440px]">
             <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#16812a]">
               Asia – Growing Together
