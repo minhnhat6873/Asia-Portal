@@ -33,7 +33,8 @@ export const getVehicleBooking = handle((request) => hrVehicleService.get(id(req
 export const arrangeVehicleBooking = handle((request) => hrVehicleService.arrange(request.admin!, id(request), request.body), "Đã lưu chuyến xe.");
 export const completeVehicleBooking = handle((request) => hrVehicleService.complete(request.admin!, id(request), { actualCost: request.body.actualCost === "" ? null : request.body.actualCost, actualEndAt: request.body.actualEndAt }, uploadedReceipts(request)), "Đã chốt chuyến xe.");
 export const cancelVehicleBooking = handle((request) => hrVehicleService.cancel(request.admin!, id(request), request.body.reason), "Đã hủy chuyến xe.");
-export const deleteVehicleBooking = handle((request) => hrVehicleService.remove(id(request)), "Đã xóa chuyến xe.");
+export const deleteVehicleBooking = handle((request) => hrVehicleService.remove(request.admin!, id(request)), "Đã xóa chuyến xe.");
+export const listDeletedVehicleBookings = handle((request) => hrVehicleService.deletedHistory(request.query as { page?: number; limit?: number }));
 export const getVehicleReport = handle((request) => hrVehicleService.report(String(request.query.month)));
 
 export async function exportVehicleReport(request: Request, response: Response, next: NextFunction): Promise<void> {

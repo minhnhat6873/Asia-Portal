@@ -229,6 +229,8 @@ export interface NoticeEmail {
   greeting: string;
   /** Label/value rows (escaped). */
   rows: [string, string][];
+  /** Before/after values, escaped and formatted with the old value struck through. */
+  changes?: { label: string; from: string; to: string }[];
   footer: string;
 }
 
@@ -237,6 +239,7 @@ async function deliverNotice(email: string, notice: NoticeEmail): Promise<void> 
   const { host, port, secure, user, pass, from } = getMailConfig();
   const transporter = nodemailer.createTransport({ host, port, secure, auth: { user, pass } });
   const rows = notice.rows.map(([label, value]) => `<p style="margin:4px 0 0;"><strong>${escapeHtml(label)}:</strong> ${escapeHtml(value)}</p>`).join("");
+  const changes = (notice.changes ?? []).map(({ label, from, to }) => `<p style="margin:4px 0 0;"><strong>${escapeHtml(label)}:</strong> <s style="text-decoration:line-through;color:#71817d;">${escapeHtml(from)}</s> → <strong>${escapeHtml(to)}</strong></p>`).join("");
   const html = `
     <div style="margin:0;padding:24px 12px;background:#f4faf6;font-family:Arial,Helvetica,sans-serif;color:#173b35;">
       <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width:560px;margin:0 auto;background:#ffffff;border-radius:16px;border:1px solid #e4efe9;overflow:hidden;">
@@ -245,12 +248,12 @@ async function deliverNotice(email: string, notice: NoticeEmail): Promise<void> 
           <h1 style="margin:8px 0 0;font-size:22px;line-height:30px;">${escapeHtml(notice.heading)}</h1>
         </td></tr>
         <tr><td style="padding:24px 32px 10px;font-size:14px;line-height:22px;color:#2f4540;">
-          <p style="margin:0 0 12px;font-weight:700;">${escapeHtml(notice.greeting)}</p>${rows}
+          <p style="margin:0 0 12px;font-weight:700;">${escapeHtml(notice.greeting)}</p>${changes}${rows}
         </td></tr>
         <tr><td style="padding:18px 32px 26px;font-size:12px;line-height:18px;color:#71817d;">${escapeHtml(notice.footer)}</td></tr>
       </table>
     </div>`;
-  const text = [notice.greeting, ...notice.rows.map(([label, value]) => `${label}: ${value}.`), notice.footer].join(" ");
+  const text = [notice.greeting, ...(notice.changes ?? []).map(({ label, from, to }) => `${label}: ${from} → ${to}.`), ...notice.rows.map(([label, value]) => `${label}: ${value}.`), notice.footer].join(" ");
   const info = await transporter.sendMail({ from, to: email, subject: notice.subject, text, html });
   if (!info.accepted.some((address) => String(address).toLowerCase() === email.toLowerCase()) || info.rejected.length > 0) {
     throw new Error("SMTP did not accept the notice recipient.");

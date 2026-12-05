@@ -57,6 +57,8 @@ export function getUserSession(): Promise<UserAccount> {
 export const userAuthService = {
   async login(username: string, password: string, rememberMe: boolean) {
     const account = await request<UserAccount>("/login", { username, password, rememberMe });
+    // A session check started before signing in would answer "not signed in": do not reuse it.
+    restoring = null;
     window.dispatchEvent(new Event("asia-user-session-changed"));
     return account;
   },

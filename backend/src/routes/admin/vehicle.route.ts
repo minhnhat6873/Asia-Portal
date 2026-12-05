@@ -6,6 +6,7 @@ import {
   completeVehicleBooking,
   deleteVehicleBooking,
   exportVehicleReport,
+  listDeletedVehicleBookings,
   getVehicleBooking,
   getVehicleReport,
   listVehicleBookings,
@@ -17,6 +18,7 @@ import { validateBody, validateQuery } from "../../middlewares/validate.middlewa
 import {
   vehicleArrangeSchema,
   vehicleCompleteSchema,
+  vehicleDeletedQuerySchema,
   vehicleHrCancelSchema,
   vehicleListQuerySchema,
   vehicleReportQuerySchema,
@@ -28,6 +30,8 @@ const router = Router();
 router.get("/", validateQuery(vehicleListQuerySchema), listVehicleBookings);
 router.get("/report", validateQuery(vehicleReportQuerySchema), getVehicleReport);
 router.get("/report/export", validateQuery(vehicleReportQuerySchema), exportVehicleReport);
+// "Lịch sử xóa": only for those who may delete trips (before "/:id").
+router.get("/deleted", requirePermissions("vehicles:delete"), validateQuery(vehicleDeletedQuerySchema), listDeletedVehicleBookings);
 router.get("/:id", getVehicleBooking);
 router.patch("/:id", validateBody(vehicleArrangeSchema), arrangeVehicleBooking);
 router.post("/:id/complete", uploadVehicleReceipts.array("receipts", 3), validateVehicleMultipart(vehicleCompleteSchema), completeVehicleBooking);

@@ -10,6 +10,7 @@ import { showToast } from "@/features/admin/auth/notify";
 import { ApiError } from "@/services/api";
 import { userAuthService } from "@/services/user-auth.service";
 import { afterLoginPath } from "@/lib/safeRedirect";
+import { markSignedIn } from "@/lib/userSession";
 const titles: Record<"login" | "register", string> = {
   login: "Đăng nhập",
   register: "Đăng ký tài khoản",
@@ -52,6 +53,8 @@ export default function AuthForm({ mode }: { mode: "login" | "register" }) {
       } else {
         // On the login form the "email" field holds the username (often the company email).
         const account = await userAuthService.login(email, values.password, remember);
+        // Before navigating: /user must already know the person is signed in.
+        markSignedIn(account);
         setValues((v) => ({ ...v, password: "", confirm: "" }));
         showToast("Đăng nhập thành công!", `Chào mừng, ${account.name}.`, "success");
         // Back to the internal page that asked for sign-in; only paths on this site.

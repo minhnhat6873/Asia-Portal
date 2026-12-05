@@ -1,15 +1,16 @@
 jest.mock("../src/repositories/user/notification.repository", () => ({ notificationRepository: { removeAllByRef: jest.fn() } }));
 jest.mock("../src/repositories/vehicle-booking.repository", () => ({ vehicleBookingRepository: {
   create: jest.fn(), findById: jest.fn(), findMine: jest.fn(), list: jest.fn(), count: jest.fn(), findForReport: jest.fn(),
-  updateIfStatus: jest.fn(), deleteUnlessCompleted: jest.fn(), findDepartReminders: jest.fn(), findOverdueForHr: jest.fn(),
+  updateIfStatus: jest.fn(), deleteById: jest.fn(), findDepartReminders: jest.fn(), findOverdueForHr: jest.fn(),
   findOverdueEmailDue: jest.fn(), findPendingOverdue: jest.fn(), claimFlag: jest.fn(), managerAccounts: jest.fn(),
   findOpenByRequester: jest.fn(), requesterStates: jest.fn(),
 } }));
 jest.mock("../src/services/vehicle/vehicle-notifier", () => ({
   formatVietnamTime: (value: Date | null) => (value ? value.toISOString() : ""),
-  vehicleNotifier: { toRequester: jest.fn(), toHr: jest.fn(), emailRequesterReminder: jest.fn(), emailHrOverdue: jest.fn(), emailRequesterChange: jest.fn(), emailHrNew: jest.fn(), emailHrPendingOverdue: jest.fn() },
+  vehicleNotifier: { toRequester: jest.fn(), toHr: jest.fn(), emailHrOverdue: jest.fn(), emailRequesterChange: jest.fn(), emailRequesterArranged: jest.fn(), emailRequesterVehicleChange: jest.fn(), emailRequesterCancelled: jest.fn(), emailHrNew: jest.fn(), emailHrPendingOverdue: jest.fn() },
 }));
 jest.mock("../src/utils/vehicle/receipts", () => ({ removeVehicleReceiptFiles: jest.fn() }));
+jest.mock("../src/services/admin/audit-log.service", () => ({ auditLogService: { record: jest.fn(), getAuditLogs: jest.fn() } }));
 jest.mock("../src/repositories/admin/employee.repository", () => ({ adminEmployeeRepository: { findByEmail: jest.fn().mockResolvedValue({ department: "Sales" }) } }));
 
 import { Types } from "mongoose";
@@ -22,6 +23,7 @@ import { vehicleArrangeSchema, vehicleCompleteSchema, vehicleHrCancelSchema, veh
 import type { AuthenticatedAccount } from "../src/interfaces/account.interface";
 import type { VehicleRequestInput } from "../src/interfaces/vehicle-booking.interface";
 import { notificationRepository } from "../src/repositories/user/notification.repository";
+import { auditLogService } from "../src/services/admin/audit-log.service";
 
 const repo = jest.mocked(vehicleBookingRepository);
 const user: AuthenticatedAccount = { id: "u1", name: "Nguyễn Văn An", email: "an@asiafnb.com", role: "user", permissions: [] };
@@ -197,13 +199,22 @@ describe("requester", () => {
     expect(vehicleNotifier.toHr).toHaveBeenCalledWith(expect.objectContaining({ status: "cancelled" }), "vehicle-request-cancelled");
   });
 
+  it("'Đã đi xong' is refused before the departure time, and the pictures are dropped", async () => {
+    // NOW is 08:00, the trip leaves at 10:00.
+    repo.findById.mockResolvedValueOnce(stored({ status: "arranged", vehicleType: "company" }) as never);
+    await expect(userVehicleService.markArrived(user, String(new Types.ObjectId()), [{ url: "u", publicId: "asia-portal/vehicle-receipts/early" }])).rejects.toMatchObject({ statusCode: 409, message: expect.stringContaining("Chưa đến giờ đi") });
+    expect(repo.updateIfStatus).not.toHaveBeenCalled();
+    expect(removeVehicleReceiptFiles).toHaveBeenLastCalledWith(["asia-portal/vehicle-receipts/early"]);
+  });
+
   it("'Đã đi xong' tells HR; pictures are dropped if the trip cannot take them", async () => {
+    jest.setSystemTime(new Date("2026-11-25T03:00:00Z"));
     repo.findById.mockResolvedValueOnce(stored({ status: "arranged", vehicleType: "company" }) as never);
     const trip = await userVehicleService.markArrived(user, String(new Types.ObjectId()), [{ url: "u", publicId: "asia-portal/vehicle-receipts/a" }]);
     expect(trip.status).toBe("arrived");
     expect(repo.updateIfStatus).toHaveBeenLastCalledWith(expect.any(String), ["arranged"], {
       $set: expect.objectContaining({ status: "arrived" }),
-      $push: { receipts: { $each: [expect.objectContaining({ url: "u", uploadedBy: "requester", at: NOW })] } },
+      $push: { receipts: { $each: [expect.objectContaining({ url: "u", uploadedBy: "requester", at: new Date("2026-11-25T03:00:00Z") })] } },
     }, { "requester.accountId": user.id });
     expect(vehicleNotifier.toHr).toHaveBeenCalledWith(expect.anything(), "vehicle-arrived");
 
@@ -233,7 +244,41 @@ describe("HR", () => {
     expect(update.$set).toMatchObject({ vehicleType: "external", estimatedCost: 200000, expectedEndAt: new Date("2026-11-25T06:00:00Z") });
     for (const field of ["departAt", "returnAt", "pickup", "destination"]) expect(update.$set).not.toHaveProperty(field);
     expect(update).not.toHaveProperty("$push");
+    // Price and expected end are for HR only: the requester is not told.
+    expect(vehicleNotifier.toRequester).not.toHaveBeenCalled();
     expect(vehicleNotifier.emailRequesterChange).not.toHaveBeenCalled();
+    expect(vehicleNotifier.emailRequesterVehicleChange).not.toHaveBeenCalled();
+  });
+
+  it("emails the requester when HR changes the driver of an arranged trip, not when the same driver is saved again", async () => {
+    const driver = { driverName: "Anh Tài", driverPlate: "51A-12345", driverPhone: "0901234567" };
+    repo.findById.mockResolvedValue(stored({ status: "arranged", vehicleType: "company", ...driver }) as never);
+    await hrVehicleService.arrange(hr, String(new Types.ObjectId()), { vehicleType: "company", ...driver });
+    expect(vehicleNotifier.toRequester).not.toHaveBeenCalled();
+    expect(vehicleNotifier.emailRequesterVehicleChange).not.toHaveBeenCalled();
+    await hrVehicleService.arrange(hr, String(new Types.ObjectId()), { vehicleType: "company", ...driver, driverPlate: "51B-99999" });
+    expect(vehicleNotifier.toRequester).toHaveBeenCalledWith(expect.anything(), "vehicle-updated");
+    expect(vehicleNotifier.emailRequesterVehicleChange).toHaveBeenCalledTimes(1);
+  });
+
+  it("a Grab trip keeps the driver's name, plate and phone, and the requester is emailed when they change", async () => {
+    repo.findById.mockResolvedValue(stored({ status: "arranged", vehicleType: "external", estimatedCost: 150000 }) as never);
+    await hrVehicleService.arrange(hr, String(new Types.ObjectId()), { vehicleType: "external", estimatedCost: 150000, driverName: "Trần Văn Bình", driverPlate: "51A-123.45", driverPhone: "0901234567" });
+    expect(repo.updateIfStatus).toHaveBeenLastCalledWith(expect.any(String), ["arranged"], { $set: expect.objectContaining({ driverName: "Trần Văn Bình", driverPlate: "51A-123.45", estimatedCost: 150000 }) });
+    expect(vehicleNotifier.emailRequesterVehicleChange).toHaveBeenCalledTimes(1);
+  });
+
+  it("after 'Đã đi xong' HR can no longer change the car, driver, time or route", async () => {
+    repo.findById.mockResolvedValue(stored({ status: "arrived", vehicleType: "external", estimatedCost: 150000, arrivedAt: NOW }) as never);
+    await expect(hrVehicleService.arrange(hr, String(new Types.ObjectId()), { vehicleType: "external", estimatedCost: 150000, driverName: "Người khác" })).rejects.toMatchObject({ statusCode: 409, message: expect.stringContaining("đã khóa") });
+    expect(repo.updateIfStatus).not.toHaveBeenCalled();
+  });
+
+  it("emails the requester when HR cancels the trip", async () => {
+    repo.findById.mockResolvedValue(stored({ status: "arranged", vehicleType: "company" }) as never);
+    await hrVehicleService.cancel(hr, String(new Types.ObjectId()), "Khách dời lịch");
+    expect(vehicleNotifier.toRequester).toHaveBeenCalledWith(expect.objectContaining({ status: "cancelled" }), "vehicle-cancelled");
+    expect(vehicleNotifier.emailRequesterCancelled).toHaveBeenCalledWith(expect.objectContaining({ status: "cancelled" }));
   });
 
   it("returns initial, requester completion, and HR pictures separately without exposing storage IDs", async () => {
@@ -272,6 +317,7 @@ describe("HR", () => {
     expect(repo.updateIfStatus).toHaveBeenLastCalledWith(expect.any(String), ["pending"], { $set: expect.objectContaining({ status: "arranged", vehicleType: "external", estimatedCost: 150000 }) });
     expect(trip.status).toBe("arranged");
     expect(vehicleNotifier.toRequester).toHaveBeenLastCalledWith(expect.anything(), "vehicle-arranged", null);
+    expect(vehicleNotifier.emailRequesterArranged).toHaveBeenLastCalledWith(expect.anything(), null);
   });
 
   it("changing the requested time or route needs a reason, which is sent to the requester", async () => {
@@ -295,12 +341,14 @@ describe("HR", () => {
     };
     expect(repo.updateIfStatus).toHaveBeenLastCalledWith(expect.any(String), ["pending"], { $set: expect.objectContaining({ departAt: new Date("2026-11-25T03:30:00Z") }), $push: { changes: change } });
     expect(vehicleNotifier.toRequester).toHaveBeenLastCalledWith(expect.anything(), "vehicle-arranged", change);
-    expect(vehicleNotifier.emailRequesterChange).toHaveBeenLastCalledWith(expect.anything(), change);
+    // Arranging and changing at once: one email (the "arranged" one, listing the change).
+    expect(vehicleNotifier.emailRequesterArranged).toHaveBeenLastCalledWith(expect.anything(), change);
+    expect(vehicleNotifier.emailRequesterChange).not.toHaveBeenCalled();
     // A message typed without changing anything is still kept and sent (as a note from HR).
     await arrange({ changeReason: "Tài xế sẽ gọi trước 10 phút" });
     const note = { at: expect.any(Date), by: expect.objectContaining({ name: "Chị HR" }), reason: "Tài xế sẽ gọi trước 10 phút", items: [] };
     expect(repo.updateIfStatus).toHaveBeenLastCalledWith(expect.any(String), ["pending"], { $set: expect.any(Object), $push: { changes: note } });
-    expect(vehicleNotifier.emailRequesterChange).toHaveBeenLastCalledWith(expect.anything(), note);
+    expect(vehicleNotifier.emailRequesterArranged).toHaveBeenLastCalledWith(expect.anything(), note);
     await expect(arrange({ changeReason: "ok" })).rejects.toMatchObject({ fieldErrors: { changeReason: expect.stringContaining("ít nhất 3") } });
     // HR cannot rewrite the requester's own note.
     await arrange({ note: "HR ghi đè" });
@@ -345,23 +393,58 @@ describe("HR", () => {
     expect(vehicleCompleteSchema.validate({}).error?.message).toContain("hoàn thành thật");
   });
 
-  it("deletes any trip that is not completed, silently, with its pictures and every notice about it", async () => {
+  it("a trip the requester confirmed after departure closes at that moment; HR only adds the price", async () => {
+    jest.setSystemTime(new Date("2026-11-25T08:00:00Z"));
+    const arrivedAt = new Date("2026-11-25T05:42:00Z");
+    repo.findById.mockResolvedValue(stored({ status: "arrived", vehicleType: "external", estimatedCost: 150000, arrivedAt }) as never);
+    // A different time sent by HR (or a hand-made request) is ignored.
+    await hrVehicleService.complete(hr, String(new Types.ObjectId()), { actualCost: 180000, actualEndAt: "2026-11-25T14:00" }, []);
+    expect(repo.updateIfStatus).toHaveBeenLastCalledWith(expect.any(String), ["arrived"], expect.objectContaining({
+      $set: expect.objectContaining({ status: "completed", actualEndAt: arrivedAt, actualCost: 180000 }),
+    }));
+    await hrVehicleService.complete(hr, String(new Types.ObjectId()), { actualCost: 180000, actualEndAt: "" }, []);
+    expect(repo.updateIfStatus).toHaveBeenLastCalledWith(expect.any(String), ["arrived"], expect.objectContaining({ $set: expect.objectContaining({ actualEndAt: arrivedAt }) }));
+    // Confirmed before departure (older data): HR enters the time as usual.
+    repo.findById.mockResolvedValue(stored({ status: "arrived", vehicleType: "company", arrivedAt: new Date("2026-11-25T02:00:00Z") }) as never);
+    await hrVehicleService.complete(hr, String(new Types.ObjectId()), { actualEndAt: "2026-11-25T12:30" }, []);
+    expect(repo.updateIfStatus).toHaveBeenLastCalledWith(expect.any(String), ["arrived"], expect.objectContaining({ $set: expect.objectContaining({ actualEndAt: new Date("2026-11-25T05:30:00Z") }) }));
+  });
+
+  it("deletes any trip for good, completed ones too, silently, with its pictures and every notice about it", async () => {
     const id = String(new Types.ObjectId());
-    // Completed: kept for the cost reports.
-    repo.deleteUnlessCompleted.mockResolvedValueOnce(null as never);
-    repo.findById.mockResolvedValueOnce(stored({ status: "completed" }) as never);
-    await expect(hrVehicleService.remove(id)).rejects.toMatchObject({ statusCode: 409 });
     // Unknown id.
-    repo.deleteUnlessCompleted.mockResolvedValueOnce(null as never);
-    repo.findById.mockResolvedValueOnce(null as never);
-    await expect(hrVehicleService.remove(id)).rejects.toMatchObject({ statusCode: 404 });
+    repo.deleteById.mockResolvedValueOnce(null as never);
+    await expect(hrVehicleService.remove(hr, id)).rejects.toMatchObject({ statusCode: 404 });
+    expect(auditLogService.record).not.toHaveBeenCalled();
     // Still being handled: deleted for good, nobody is notified.
-    repo.deleteUnlessCompleted.mockResolvedValueOnce(stored({ status: "arranged", receipts: [{ publicId: "asia-portal/vehicle-receipts/z" }] }) as never);
-    await hrVehicleService.remove(id);
+    repo.deleteById.mockResolvedValueOnce(stored({ status: "arranged", receipts: [{ publicId: "asia-portal/vehicle-receipts/z" }] }) as never);
+    await hrVehicleService.remove(hr, id);
     expect(removeVehicleReceiptFiles).toHaveBeenLastCalledWith(["asia-portal/vehicle-receipts/z"]);
     expect(notificationRepository.removeAllByRef).toHaveBeenCalledWith(expect.arrayContaining(["vehicle-new", "vehicle-arranged"]), id);
     expect(vehicleNotifier.toRequester).not.toHaveBeenCalled();
     expect(vehicleNotifier.toHr).not.toHaveBeenCalled();
+    // Completed: deleted as well, and the audit log keeps who removed which trip and its cost.
+    repo.deleteById.mockResolvedValueOnce(stored({ status: "completed", vehicleType: "external", estimatedCost: 150000, actualCost: 172000 }) as never);
+    await expect(hrVehicleService.remove(hr, id)).resolves.toEqual({ id });
+    expect(auditLogService.record).toHaveBeenLastCalledWith(expect.objectContaining({
+      action: "vehicle_booking.permanently_deleted", entityType: "vehicle_booking", entityId: id,
+      actor: expect.objectContaining({ name: "Chị HR" }),
+      metadata: expect.objectContaining({ status: "completed", requesterName: user.name, actualCost: 172000, vehicleType: "external" }),
+    }));
+  });
+
+  it("'Lịch sử xóa' lists deleted trips from the audit log", async () => {
+    const at = new Date("2026-12-05T03:40:00Z");
+    jest.mocked(auditLogService.getAuditLogs).mockResolvedValueOnce({
+      items: [{ _id: "log1", entityId: "trip1", createdAt: at, actor: { accountId: "h1", name: "Chị HR", email: "hr@asiafnb.com" }, metadata: { status: "completed", actualCost: 172000 } }],
+      pagination: { page: 2, limit: 10, total: 11, totalPages: 2 },
+    } as never);
+    const result = await hrVehicleService.deletedHistory({ page: 2 });
+    expect(auditLogService.getAuditLogs).toHaveBeenCalledWith({ action: "vehicle_booking.permanently_deleted", page: "2", limit: "10" });
+    expect(result).toEqual({
+      items: [{ id: "log1", tripId: "trip1", deletedAt: at, deletedBy: { name: "Chị HR", email: "hr@asiafnb.com" }, trip: { status: "completed", actualCost: 172000 } }],
+      pagination: { page: 2, limit: 10, total: 11, totalPages: 2 },
+    });
   });
 
   it("the monthly report counts only closed external trips at their real price", async () => {
@@ -402,7 +485,6 @@ describe("reminders", () => {
     repo.claimFlag.mockResolvedValueOnce(true).mockResolvedValueOnce(true).mockResolvedValueOnce(true);
     await runVehicleReminders(NOW);
     expect(vehicleNotifier.toRequester).toHaveBeenCalledWith(trip, "vehicle-reminder");
-    expect(vehicleNotifier.emailRequesterReminder).toHaveBeenCalledWith(trip);
     expect(vehicleNotifier.toHr).toHaveBeenCalledWith(trip, "vehicle-overdue");
     expect(vehicleNotifier.emailHrOverdue).toHaveBeenCalledWith(trip);
     expect(repo.findOverdueEmailDue).toHaveBeenCalledWith(new Date(NOW.getTime() - 30 * 60_000));
@@ -415,6 +497,17 @@ describe("reminders", () => {
     repo.claimFlag.mockResolvedValue(false);
     await runVehicleReminders(NOW);
     expect(vehicleNotifier.toRequester).not.toHaveBeenCalled();
+  });
+
+  it("15 minutes before departure the requester is reminded on the website only, also while still pending", async () => {
+    const trip = stored({ status: "pending" });
+    repo.findDepartReminders.mockResolvedValue([trip] as never);
+    repo.findOverdueForHr.mockResolvedValue([] as never);
+    repo.findOverdueEmailDue.mockResolvedValue([] as never);
+    repo.findPendingOverdue.mockResolvedValue([] as never);
+    repo.claimFlag.mockResolvedValueOnce(true);
+    await runVehicleReminders(NOW);
+    expect(vehicleNotifier.toRequester).toHaveBeenCalledWith(trip, "vehicle-reminder");
   });
 
   it("a request still waiting 5 minutes after its departure: web to both sides and email to HR, once", async () => {

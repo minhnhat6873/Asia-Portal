@@ -32,6 +32,7 @@ export const AUDIT_ACTIONS = [
   "site_settings.updated",
   "feedback.updated",
   "feedback.deleted",
+  "vehicle_booking.permanently_deleted",
 ] as const;
 
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];
@@ -45,7 +46,7 @@ export interface AuditActor {
 export interface AuditLog {
   actor: AuditActor;
   action: AuditAction;
-  entityType: "employee" | "media" | "meeting" | "account" | "permission_group" | "site_settings" | "feedback";
+  entityType: "employee" | "media" | "meeting" | "account" | "permission_group" | "site_settings" | "feedback" | "vehicle_booking";
   entityId: string;
   description: string;
   metadata?: Record<string, unknown>;

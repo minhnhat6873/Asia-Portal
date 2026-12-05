@@ -113,6 +113,16 @@ function TripCard({ trip, onCancel, onArrived }: { trip: VehicleTrip; onCancel: 
   const style = STATUS_STYLES[trip.status];
   const depart = new Date(trip.departAt);
   const person = trip.customerName || trip.forOtherName || "—";
+  // Re-renders at the departure time so "Xác nhận đi xong" opens without reloading the page.
+  const [now, setNow] = useState(() => Date.now());
+  const departMs = depart.getTime();
+  const departed = now >= departMs;
+  useEffect(() => {
+    if (trip.status !== "arranged" || departed) return;
+    // setTimeout holds at most ~24.8 days; a later trip just waits again.
+    const timer = window.setTimeout(() => setNow(Date.now()), Math.min(departMs - now + 500, 2 ** 31 - 1));
+    return () => window.clearTimeout(timer);
+  }, [trip.status, departed, departMs, now]);
   return (
     <li className={`overflow-hidden rounded-2xl border border-l-4 border-slate-200 bg-white shadow-sm ${style.bar}`}>
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-3">
@@ -125,8 +135,13 @@ function TripCard({ trip, onCancel, onArrived }: { trip: VehicleTrip; onCancel: 
             <Link href={`/user/vehicles?edit=${encodeURIComponent(trip.id)}`} className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-1.5 text-sm font-semibold text-slate-700 hover:bg-slate-50"><Pencil aria-hidden="true" size={14} />Sửa</Link>
             <button type="button" onClick={() => onCancel(trip)} className="rounded-lg border border-rose-200 px-3 py-1.5 text-sm font-semibold text-rose-600 hover:bg-rose-50">Hủy</button>
           </>}
-          {trip.status === "arranged" && (
-            <button type="button" onClick={() => onArrived(trip)} className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-sm font-semibold text-emerald-700 hover:bg-emerald-100"><CircleCheck aria-hidden="true" size={15} />Xác nhận đi xong</button>
+          {trip.status === "arranged" && (departed
+            ? <button type="button" onClick={() => onArrived(trip)} className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-sm font-semibold text-emerald-700 hover:bg-emerald-100"><CircleCheck aria-hidden="true" size={15} />Xác nhận đi xong</button>
+            // Lúc bấm là giờ hoàn thành thật (HR không sửa được), nên chỉ mở từ giờ đi.
+            : <span className="inline-flex flex-wrap items-center justify-end gap-x-2 gap-y-1">
+                <span id={`arrive-hint-${trip.id}`} className="text-xs text-slate-500">Bấm được từ <strong className="font-semibold text-slate-700">{VN_CLOCK.format(depart)}{VN_DATE.format(depart) !== VN_DATE.format(now) && ` ${VN_DATE.format(depart)}`}</strong></span>
+                <button type="button" disabled aria-describedby={`arrive-hint-${trip.id}`} className="inline-flex cursor-not-allowed items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-sm font-semibold text-slate-400"><CircleCheck aria-hidden="true" size={15} />Xác nhận đi xong</button>
+              </span>
           )}
         </div>
       </div>

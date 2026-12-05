@@ -61,8 +61,8 @@ export const vehicleBookingRepository = {
   },
 
   /** Permanent delete of any trip that is not completed (completed ones stay for the cost reports). */
-  deleteUnlessCompleted(id: string) {
-    return VehicleBookingModel.findOneAndDelete({ _id: id, status: { $ne: "completed" } }).lean();
+  deleteById(id: string) {
+    return VehicleBookingModel.findOneAndDelete({ _id: id }).lean();
   },
 
   // ---- reminders (job) ----
