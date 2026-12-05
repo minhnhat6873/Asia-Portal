@@ -2,12 +2,14 @@
 
 import { useSearchParams } from "next/navigation";
 import { Building2, CalendarDays, Car, Check, CircleDot, Clock3, Download, Eye, Pencil, RotateCcw, Search, Target, Wallet, XCircle, type LucideIcon } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useAdminPermissions } from "@/lib/adminPermissions";
 import { useDelayedLoading } from "@/lib/useDelayedLoading";
 import {
   toLocalInput,
+  formatTripTime,
   formatVnd,
+  getDeletedVehicleTrips,
   getVehicleReport,
   getVehicleTrip,
   listVehicleTrips,
@@ -20,6 +22,7 @@ import {
   type VehicleReport,
   type VehicleStatus,
   type VehicleTrip,
+  type DeletedVehicleTrip,
 } from "@/services/vehicle.service";
 import VehicleTripDialog from "./VehicleTripDialog";
 import MonthPicker from "./MonthPicker";
@@ -162,6 +165,69 @@ function TripsTable({ onOpen, refreshKey }: { onOpen: (trip: VehicleTrip) => voi
   );
 }
 
+/** "Lịch sử xóa": trips deleted for good (who, when, and what the trip was), newest first. */
+function DeletedTripsView({ refreshKey }: { refreshKey: number }) {
+  const [page, setPage] = useState(1);
+  const [data, setData] = useState<Awaited<ReturnType<typeof getDeletedVehicleTrips>> | null>(null);
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(true);
+  const showLoading = useDelayedLoading(loading);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => {
+      setLoading(true);
+      getDeletedVehicleTrips(page, controller.signal)
+        .then((result) => { if (controller.signal.aborted) return; const lastPage = Math.max(1, result.pagination.totalPages); if (page > lastPage) { setPage(lastPage); return; } setData(result); setError(""); })
+        .catch((reason) => { if (!controller.signal.aborted) setError(reason instanceof Error ? reason.message : "Không tải được lịch sử xóa."); })
+        .finally(() => { if (!controller.signal.aborted) setLoading(false); });
+    }, 0);
+    return () => { controller.abort(); window.clearTimeout(timer); };
+  }, [page, refreshKey]);
+
+  const totalPages = Math.max(1, data?.pagination.totalPages ?? 1);
+  const cost = (trip: DeletedVehicleTrip["trip"]) => trip.vehicleType !== "external" ? "—"
+    : trip.actualCost ? formatVnd(trip.actualCost)
+      : trip.estimatedCost ? <>{formatVnd(trip.estimatedCost)}<span className="block text-xs font-normal text-slate-500">dự kiến</span></> : "—";
+
+  return (
+    <section className="overflow-hidden rounded-2xl border border-slate-100 bg-white shadow-sm">
+      <p className="border-b border-slate-100 px-4 py-3 text-sm text-slate-600">Các chuyến đã bị <strong>xóa vĩnh viễn</strong>. Chuyến không khôi phục được; bảng này chỉ lưu lại ai đã xóa, lúc nào và chuyến đó là gì.</p>
+      {showLoading && !data ? <p role="status" className="p-10 text-center text-sm text-slate-500">Đang tải lịch sử xóa…</p>
+        : error ? <p role="alert" className="p-8 text-center text-sm text-rose-600">{error}</p>
+          : !data?.items.length ? <p className="p-10 text-center text-sm text-slate-500">Chưa có chuyến xe nào bị xóa vĩnh viễn.</p>
+            : (
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-[900px] text-center text-[13px] text-[#172B24]">
+                  <thead className="border-b border-[#f0f3f6] bg-[#eef7f3] text-[14px] font-bold text-[#172B24] [&_th]:font-bold">
+                    <tr>{["Thời điểm xóa", "Người xóa", "Người đặt", "Giờ đi", "Loại xe", "Chi phí", "Trạng thái lúc xóa"].map((heading) => <th key={heading} className="px-4 py-3 text-center">{heading}</th>)}</tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {data.items.map((entry) => (
+                      <tr key={entry.id} className="align-middle">
+                        <td className="whitespace-nowrap px-4 py-3 font-semibold">{formatTripTime(entry.deletedAt)}</td>
+                        <td className="px-4 py-3"><span className="font-bold">{entry.deletedBy.name}</span><span className="block text-xs text-slate-500">{entry.deletedBy.email}</span></td>
+                        <td className="px-4 py-3"><span className="font-bold">{entry.trip.requesterName || "—"}</span><span className="block text-xs text-slate-500">{entry.trip.requesterDepartment || entry.trip.requesterEmail || ""}</span>{entry.trip.purpose && <span className="mt-0.5 block text-xs text-slate-500">{VEHICLE_PURPOSE_LABELS[entry.trip.purpose]}{entry.trip.customerName ? ` · ${entry.trip.customerName}` : ""}</span>}</td>
+                        <td className="whitespace-nowrap px-4 py-3">{formatTripTime(entry.trip.departAt ?? null)}</td>
+                        <td className="px-4 py-3">{entry.trip.vehicleType ? VEHICLE_TYPE_LABELS[entry.trip.vehicleType] : "Chưa sắp xếp"}{(entry.trip.driverName || entry.trip.driverPlate) && <span className="block text-xs text-slate-500">{[entry.trip.driverName, entry.trip.driverPlate].filter(Boolean).join(" · ")}</span>}</td>
+                        <td className="whitespace-nowrap px-4 py-3 font-semibold">{cost(entry.trip)}</td>
+                        <td className="px-4 py-3">{entry.trip.status ? <span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${entry.trip.status === "completed" ? "bg-emerald-50 text-emerald-700" : "bg-slate-100 text-slate-600"}`}>{VEHICLE_STATUS_LABELS[entry.trip.status]}</span> : "—"}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+      {data && data.pagination.total > 0 && (
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 bg-slate-50/60 px-4 py-3 text-sm text-slate-700">
+          <span>Trang <span className="font-semibold text-emerald-700">{page}</span> / {totalPages} · {data.pagination.total} chuyến đã xóa</span>
+          <LiquidPagination ariaLabel="Phân trang lịch sử xóa" page={page} totalPages={totalPages} disabled={loading} onChange={setPage} />
+        </div>
+      )}
+    </section>
+  );
+}
+
 function Stat({ label, value, icon: Icon, tone }: { label: string; value: string | number; icon: LucideIcon; tone: string }) {
   return <div className="flex min-h-28 items-center gap-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5"><span aria-hidden="true" className={`grid h-14 w-14 shrink-0 place-items-center rounded-2xl ${tone}`}><Icon className="h-7 w-7" /></span><div className="min-w-0"><p className="text-sm font-semibold text-slate-600">{label}</p><p className="mt-1 break-words text-2xl font-extrabold text-slate-900">{value}</p></div></div>;
 }
@@ -202,11 +268,25 @@ function ReportView() {
 export default function VehicleManagement() {
   const { can } = useAdminPermissions();
   const params = useSearchParams();
-  const [tab, setTab] = useState<"trips" | "report">("trips");
+  const [tab, setTab] = useState<"trips" | "report" | "deleted">("trips");
+  const canDelete = can("vehicles:delete");
+  const tabs = [["trips", "Danh sách chuyến"], ["report", "Báo cáo chi phí"], ...(canDelete ? [["deleted", "Lịch sử xóa"]] : [])] as [typeof tab, string][];
   const [selected, setSelected] = useState<VehicleTrip | null>(null);
   const [refreshKey, setRefreshKey] = useState(0);
-  // A new request, an edit or a cancel by the requester: the list updates without reloading the page.
-  useLiveRefresh("vehicle-", () => setRefreshKey((value) => value + 1));
+  const selectedId = selected?.id;
+  const selectedIdRef = useRef(selectedId);
+  useEffect(() => { selectedIdRef.current = selectedId; }, [selectedId]);
+  // A new request, an edit, a cancel or "Đã đi xong" by the requester: the list and the open
+  // trip update without reloading the page (e.g. the real end time locks as soon as the
+  // requester confirms). A new status reopens the dialog with fresh values.
+  useLiveRefresh("vehicle-", () => {
+    setRefreshKey((value) => value + 1);
+    const id = selectedIdRef.current;
+    if (!id) return;
+    getVehicleTrip(id)
+      .then((fresh) => setSelected((current) => (current?.id === fresh.id ? fresh : current)))
+      .catch(() => undefined);
+  });
 
   // Opened from a notification: /admin/vehicles?id=<trip>
   const linkedId = params.get("id");
@@ -225,16 +305,18 @@ export default function VehicleManagement() {
   return (
     <div className={`${mediaFont.className} space-y-4 text-[#172B24]`}>
       <div role="tablist" aria-label="Quản lý đặt xe" className="inline-flex rounded-xl border border-slate-200 bg-white p-1">
-        {([["trips", "Danh sách chuyến"], ["report", "Báo cáo chi phí"]] as const).map(([id, label]) => (
+        {tabs.map(([id, label]) => (
           <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => setTab(id)} className={`rounded-lg px-4 py-2 text-sm font-semibold ${tab === id ? "bg-emerald-700 text-white" : "text-slate-600 hover:bg-slate-50"}`}>{label}</button>
         ))}
       </div>
-      {tab === "trips" ? <TripsTable onOpen={setSelected} refreshKey={refreshKey} /> : <ReportView />}
+      {tab === "trips" ? <TripsTable onOpen={setSelected} refreshKey={refreshKey} />
+        : tab === "deleted" && canDelete ? <DeletedTripsView refreshKey={refreshKey} />
+          : tab === "deleted" ? <TripsTable onOpen={setSelected} refreshKey={refreshKey} /> : <ReportView />}
       {selected && (
         <VehicleTripDialog
           key={`${selected.id}-${selected.status}`}
           trip={selected}
-          canDelete={can("vehicles:delete")}
+          canDelete={canDelete}
           onClose={closeDialog}
           onChanged={(trip) => { setSelected(trip); setRefreshKey((value) => value + 1); }}
           onDeleted={() => { closeDialog(); setRefreshKey((value) => value + 1); }}

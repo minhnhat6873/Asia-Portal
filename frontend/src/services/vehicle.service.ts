@@ -182,5 +182,21 @@ export const completeVehicleTrip = (id: string, result: { actualCost: number | n
   }));
 export const cancelVehicleTrip = (id: string, reason: string) => apiPost<VehicleTrip>(`/admin/vehicles/${encodeURIComponent(id)}/cancel`, { reason });
 export const deleteVehicleTrip = (id: string) => apiDelete<{ id: string }>(`/admin/vehicles/${encodeURIComponent(id)}`);
+/** One line of "Lịch sử xóa": what the trip was when it was deleted for good. */
+export interface DeletedVehicleTrip {
+  id: string;
+  tripId: string;
+  deletedAt: string | null;
+  deletedBy: { name: string; email: string };
+  trip: {
+    status?: VehicleStatus; purpose?: VehiclePurpose; customerName?: string;
+    requesterName?: string; requesterEmail?: string; requesterDepartment?: string;
+    departAt?: string; createdAt?: string | null; pickup?: string; destination?: string;
+    vehicleType?: VehicleType | null; estimatedCost?: number | null; actualCost?: number | null;
+    driverName?: string; driverPlate?: string; driverPhone?: string;
+  };
+}
+export const getDeletedVehicleTrips = (page: number, signal?: AbortSignal) =>
+  apiGet<{ items: DeletedVehicleTrip[]; pagination: { page: number; limit: number; total: number; totalPages: number } }>(`/admin/vehicles/deleted?page=${page}&limit=10`, signal);
 export const getVehicleReport = (month: string, signal?: AbortSignal) => apiGet<VehicleReport>(`/admin/vehicles/report?month=${encodeURIComponent(month)}`, signal);
 export const vehicleReportExportUrl = (month: string) => `/backend-api/admin/vehicles/report/export?month=${encodeURIComponent(month)}`;

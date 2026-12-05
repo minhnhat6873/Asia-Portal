@@ -131,6 +131,11 @@ export const vehicleListQuerySchema = Joi.object({
 }).custom((query, helpers) => query.dateFrom && query.dateTo && query.dateFrom > query.dateTo ? helpers.error("any.invalid") : query)
   .messages({ "any.invalid": "Đến ngày phải bằng hoặc sau Từ ngày." });
 
+export const vehicleDeletedQuerySchema = Joi.object({
+  page: Joi.number().integer().min(1).max(10000),
+  limit: Joi.number().integer().min(1).max(100),
+});
+
 export const vehicleReportQuerySchema = Joi.object({
   month: Joi.string().pattern(/^\d{4}-(0[1-9]|1[0-2])$/).required().messages({ "string.pattern.base": "Tháng không hợp lệ.", "any.required": "Vui lòng chọn tháng." }),
 });

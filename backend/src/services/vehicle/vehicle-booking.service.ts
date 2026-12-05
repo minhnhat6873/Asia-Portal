@@ -19,6 +19,7 @@ import { getVietnamDateTimeAsUtc } from "../../utils/time/vietnamTime";
 import { removeVehicleReceiptFiles } from "../../utils/vehicle/receipts";
 import { formatVietnamTime, vehicleNotifier } from "./vehicle-notifier";
 import { notificationRepository } from "../../repositories/user/notification.repository";
+import { auditLogService } from "../admin/audit-log.service";
 import { NOTIFICATION_TYPES } from "../../interfaces/notification.interface";
 
 /** Every notification kind about a trip (removed with the trip when it is deleted for good). */
@@ -255,6 +256,8 @@ export const userVehicleService = {
     try {
       const trip = await loadOwn(account, id);
       if (trip.status !== "arranged") throw new AppError(409, trip.status === "pending" ? "HR chưa sắp xếp xe cho chuyến này." : "Chuyến xe không còn ở trạng thái đang đi.");
+      // The moment pressed becomes the trip's real end (HR cannot change it), so it must be after departure.
+      if (Date.now() < trip.departAt.getTime()) throw new AppError(409, `Chưa đến giờ đi (${formatVietnamTime(trip.departAt)}). Bạn chỉ xác nhận đi xong được từ giờ đi.`);
       if ((trip.receipts?.length ?? 0) + uploads.length > MAX_RECEIPTS) throw new AppError(400, `Mỗi chuyến tối đa ${MAX_RECEIPTS} ảnh.`);
       const saved = await vehicleBookingRepository.updateIfStatus(id, ["arranged"], {
         // HR is told now; if nobody closes the trip within 30 minutes an email follows.
@@ -342,7 +345,8 @@ export const hrVehicleService = {
   /** Chooses the car and/or edits the trip. A pending request becomes "arranged" once a car is chosen. */
   async arrange(admin: AuthenticatedAccount, id: string, input: VehicleArrangeInput) {
     const trip = await loadAny(id);
-    if (!["pending", "arranged", "arrived"].includes(trip.status)) throw new AppError(409, "Chuyến xe đã chốt hoặc đã hủy, không sửa được nữa.");
+    if (trip.status === "arrived") throw new AppError(409, "Người đặt đã báo đi xong: xe và thông tin chuyến đã khóa, chỉ còn nhập giá thật để chốt chuyến.");
+    if (!["pending", "arranged"].includes(trip.status)) throw new AppError(409, "Chuyến xe đã chốt hoặc đã hủy, không sửa được nữa.");
     // The requester's note stays theirs; HR explains changes with changeReason instead.
     const { vehicleType, driverName, driverPlate, driverPhone, estimatedCost, changeReason, note: _requesterNote, ...tripInput } = input;
     const set: Record<string, unknown> = buildTrip(tripInput, trip, { requireLead: false });
@@ -374,9 +378,21 @@ export const hrVehicleService = {
     const update: UpdateQuery<VehicleBooking> = changeEntry ? { $set: set, $push: { changes: changeEntry } } : { $set: set };
     const saved = await vehicleBookingRepository.updateIfStatus(id, [trip.status], update) as StoredVehicleBooking | null;
     if (!saved) throw changedElsewhere();
-    await vehicleNotifier.toRequester(saved, becomesArranged ? "vehicle-arranged" : "vehicle-updated", changeEntry);
-    // A changed time or place matters before departure: email as well, not only the web bell.
-    if (changeEntry) await vehicleNotifier.emailRequesterChange(saved, changeEntry);
+    // The requester hears about what they can see: the car, the driver, the time and the route.
+    // The price and the expected end are for HR only, so changing just those tells them nothing.
+    const vehicleChanged = (["vehicleType", "driverName", "driverPlate", "driverPhone"] as const)
+      .some((key) => set[key] !== undefined && (set[key] ?? "") !== (trip[key] ?? ""));
+    if (becomesArranged) {
+      await vehicleNotifier.toRequester(saved, "vehicle-arranged", changeEntry);
+      await vehicleNotifier.emailRequesterArranged(saved, changeEntry);
+    } else if (changeEntry) {
+      // This email also lists the car and the driver, so one email covers both kinds of change.
+      await vehicleNotifier.toRequester(saved, "vehicle-updated", changeEntry);
+      await vehicleNotifier.emailRequesterChange(saved, changeEntry);
+    } else if (vehicleChanged) {
+      await vehicleNotifier.toRequester(saved, "vehicle-updated");
+      await vehicleNotifier.emailRequesterVehicleChange(saved);
+    }
     return hrResponse(saved);
   },
 
@@ -392,10 +408,14 @@ export const hrVehicleService = {
         throw new AppError(409, trip.status === "pending" ? "Vui lòng chọn loại xe trước khi chốt chuyến." : "Chuyến xe đã chốt hoặc đã hủy.");
       }
       if (trip.vehicleType === "external" && !actualCost) throw fieldError("actualCost", "Xe ngoài cần nhập giá thật trước khi chốt.");
-      if (!result.actualEndAt) throw fieldError("actualEndAt", "Vui lòng chọn thời gian hoàn thành thật.");
-      const actualEndAt = parseLocal(result.actualEndAt);
+      // The requester pressed "Đã đi xong" after departure: that moment is the real end and HR
+      // only adds the price. The time sent is ignored. (Older trips confirmed before departure
+      // fall back to the time HR enters.)
+      const confirmedEnd = trip.status === "arrived" && trip.arrivedAt && trip.arrivedAt > trip.departAt ? trip.arrivedAt : null;
+      if (!confirmedEnd && !result.actualEndAt) throw fieldError("actualEndAt", "Vui lòng chọn thời gian hoàn thành thật.");
+      const actualEndAt = confirmedEnd ?? parseLocal(result.actualEndAt);
       if (actualEndAt <= trip.departAt) throw fieldError("actualEndAt", "Thời gian hoàn thành thật phải sau giờ đi.");
-      if (actualEndAt.getTime() - trip.departAt.getTime() > VEHICLE_MAX_EXPECTED_END_DAYS * DAY_MS) {
+      if (!confirmedEnd && actualEndAt.getTime() - trip.departAt.getTime() > VEHICLE_MAX_EXPECTED_END_DAYS * DAY_MS) {
         throw fieldError("actualEndAt", `Thời gian hoàn thành thật cách giờ đi tối đa ${VEHICLE_MAX_EXPECTED_END_DAYS} ngày.`);
       }
       // A minute of slack for clocks; the trip cannot have ended in the future.
@@ -423,6 +443,7 @@ export const hrVehicleService = {
     }) as StoredVehicleBooking | null;
     if (!saved) throw changedElsewhere();
     await vehicleNotifier.toRequester(saved, "vehicle-cancelled");
+    await vehicleNotifier.emailRequesterCancelled(saved);
     return hrResponse(saved);
   },
 
@@ -431,16 +452,42 @@ export const hrVehicleService = {
    * Nobody is told; it disappears from the requester's page and every notification about it
    * goes too. Completed trips stay for the cost reports.
    */
-  async remove(id: string) {
+  async remove(admin: AuthenticatedAccount, id: string) {
     ensureId(id);
-    const deleted = await vehicleBookingRepository.deleteUnlessCompleted(id) as StoredVehicleBooking | null;
-    if (!deleted) {
-      if (await vehicleBookingRepository.findById(id)) throw new AppError(409, "Chuyến xe đã hoàn thành không xóa được (cần giữ cho báo cáo chi phí).");
-      throw new AppError(404, "Không tìm thấy chuyến xe.");
-    }
+    // Any status, completed ones too (their cost then leaves the monthly report).
+    const deleted = await vehicleBookingRepository.deleteById(id) as StoredVehicleBooking | null;
+    if (!deleted) throw new AppError(404, "Không tìm thấy chuyến xe.");
+    // The trip itself is gone for good; this line in the audit log says who removed what
+    // (shown in the "Lịch sử xóa" tab).
+    await auditLogService.record({
+      actor: person(admin), action: "vehicle_booking.permanently_deleted", entityType: "vehicle_booking", entityId: id,
+      description: `Xóa vĩnh viễn chuyến xe của ${deleted.requester.name}, giờ đi ${formatVietnamTime(deleted.departAt)}.`,
+      metadata: {
+        status: deleted.status, purpose: deleted.purpose, customerName: deleted.customerName,
+        requesterName: deleted.requester.name, requesterEmail: deleted.requester.email, requesterDepartment: deleted.requester.department ?? "",
+        departAt: deleted.departAt, createdAt: deleted.createdAt ?? null, pickup: deleted.pickup, destination: deleted.destination,
+        vehicleType: deleted.vehicleType ?? null, estimatedCost: deleted.estimatedCost ?? null, actualCost: deleted.actualCost ?? null,
+        driverName: deleted.driverName ?? "", driverPlate: deleted.driverPlate ?? "", driverPhone: deleted.driverPhone ?? "",
+      },
+    });
     await notificationRepository.removeAllByRef(VEHICLE_NOTIFICATION_TYPES, id);
     await removeVehicleReceiptFiles([...(deleted.receipts ?? []), ...(deleted.attachments ?? [])].map((receipt) => receipt.publicId));
     return { id };
+  },
+
+  /** "Lịch sử xóa": trips deleted for good, newest first (from the audit log). */
+  async deletedHistory(query: { page?: number; limit?: number }) {
+    const result = await auditLogService.getAuditLogs({ action: "vehicle_booking.permanently_deleted", page: String(query.page ?? 1), limit: String(query.limit ?? 10) });
+    return {
+      items: result.items.map((entry) => ({
+        id: String((entry as { _id?: unknown })._id ?? entry.entityId),
+        tripId: entry.entityId,
+        deletedAt: entry.createdAt ?? null,
+        deletedBy: { name: entry.actor.name, email: entry.actor.email },
+        trip: entry.metadata ?? {},
+      })),
+      pagination: result.pagination,
+    };
   },
 
   async report(month: string) {

@@ -58,8 +58,14 @@ export const adminAccountRepository = {
   addLoginFailure(id: unknown, at: Date) {
     return AccountModel.findOneAndUpdate(
       { _id: id },
-      { $inc: { "loginGuard.count": 1 }, $set: { "loginGuard.lastFailedAt": at } },
-      { returnDocument: "after", timestamps: false },
+      // Successful login and password resets leave loginGuard null. Initialize and
+      // increment in one atomic update, including concurrent first failures.
+      [{ $set: { loginGuard: { $mergeObjects: [
+        { count: 0, level: 0, waitUntil: null },
+        { $ifNull: ["$loginGuard", {}] },
+        { count: { $add: [{ $ifNull: ["$loginGuard.count", 0] }, 1] }, lastFailedAt: at },
+      ] } } }],
+      { returnDocument: "after", timestamps: false, updatePipeline: true },
     ).select("+loginGuard").lean();
   },
   /** Closes a full round of wrong passwords; only one of several parallel requests wins. */

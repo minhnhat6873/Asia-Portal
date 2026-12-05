@@ -83,8 +83,10 @@ function LoginScreen() {
         "Chào mừng bạn quay lại cổng thông tin nội bộ Asia F&B.",
         "success",
       );
+      // No router.refresh() here: it refreshed the login page itself and could cancel this
+      // navigation, leaving the person on the login form with no message. No server code
+      // reads the cookies, so there is nothing to refresh.
       router.replace(getAdminLandingPath(getAdminSession()));
-      router.refresh();
     } catch (error) {
       const message =
         error instanceof ApiError

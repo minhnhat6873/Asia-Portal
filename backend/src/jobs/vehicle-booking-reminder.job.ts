@@ -4,7 +4,7 @@ import type { StoredVehicleBooking } from "../interfaces/vehicle-booking.interfa
 import { vehicleBookingRepository } from "../repositories/vehicle-booking.repository";
 import { vehicleNotifier } from "../services/vehicle/vehicle-notifier";
 
-/** Requester: website + email this long before departure. */
+/** Requester: website reminder this long before departure (no email). */
 export const VEHICLE_DEPART_REMINDER_MS = 15 * 60_000;
 /** HR: email when a trip is still not closed this long after the website reminder. */
 export const VEHICLE_HR_EMAIL_AFTER_MS = 30 * 60_000;
@@ -19,8 +19,8 @@ export async function runVehicleReminders(now = new Date()): Promise<void> {
   // 1. Departure reminder to the requester.
   for (const trip of await vehicleBookingRepository.findDepartReminders(now, VEHICLE_DEPART_REMINDER_MS) as StoredVehicleBooking[]) {
     if (!(await vehicleBookingRepository.claimFlag(trip._id, "departReminderSentAt"))) continue;
+    // Web only: the requester already got an email when HR arranged the car.
     await vehicleNotifier.toRequester(trip, "vehicle-reminder");
-    await vehicleNotifier.emailRequesterReminder(trip);
   }
   // 2. HR: the requester reported "đã đi xong" or the expected end passed, and nobody closed it.
   for (const trip of await vehicleBookingRepository.findOverdueForHr(now) as StoredVehicleBooking[]) {

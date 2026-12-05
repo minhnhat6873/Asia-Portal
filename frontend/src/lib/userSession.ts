@@ -17,6 +17,9 @@ let state: UserSessionState = { status: "loading", account: null };
 const listeners = new Set<() => void>();
 let checking: Promise<void> | null = null;
 let started = false;
+// Bumped by sign-in and sign-out: a check that started before is out of date, and its
+// answer (e.g. "guest" from just before signing in) must not overwrite the new state.
+let generation = 0;
 
 function publish(next: UserSessionState) {
   state = next;
@@ -26,18 +29,23 @@ function publish(next: UserSessionState) {
 /** Checks the session with the server. Network or server errors keep the known state. */
 export function refreshUserSession(): Promise<void> {
   if (checking) return checking;
-  checking = (async () => {
+  const startedAt = generation;
+  let current: Promise<void> | null = null;
+  current = (async () => {
     try {
-      publish({ status: "user", account: await getUserSession() });
+      const account = await getUserSession();
+      if (startedAt === generation) publish({ status: "user", account });
     } catch (error) {
+      if (startedAt !== generation) return;
       if (error instanceof ApiError && error.status === 401) publish({ status: "guest", account: null });
       // A first check that fails for another reason must not leave pages loading forever.
       else if (state.status === "loading") publish({ status: "guest", account: null });
     } finally {
-      checking = null;
+      if (checking === current) checking = null;
     }
   })();
-  return checking;
+  checking = current;
+  return current;
 }
 
 function start() {
@@ -64,5 +72,18 @@ export function useUserSession(): UserSessionState {
 
 /** Marks the session as signed out right away (before the server round trip). */
 export function markSignedOut() {
+  generation += 1;
+  checking = null;
   publish({ status: "guest", account: null });
+}
+
+/**
+ * Marks the session as signed in right away with the account the login returned. Without
+ * it, the store still said "guest" (e.g. after signing out, or a check started a moment
+ * before), so /user sent the person straight back to /login: the sign-in seemed to vanish.
+ */
+export function markSignedIn(account: UserAccount) {
+  generation += 1;
+  checking = null;
+  publish({ status: "user", account });
 }

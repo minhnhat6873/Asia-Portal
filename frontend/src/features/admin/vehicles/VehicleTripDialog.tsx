@@ -1,13 +1,13 @@
 "use client";
 
-import { CarFront, ImagePlus, Pencil, Trash2, Undo2, X } from "lucide-react";
+import { CarFront, Clock, ImagePlus, Lock, Pencil, Trash2, Undo2, X } from "lucide-react";
 import { useEffect, useRef, useState, type ChangeEvent, type ReactNode } from "react";
 import { toast } from "sonner";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
 import ImageLightbox from "@/components/ui/ImageLightbox";
 import UnsavedChangesDialog from "@/components/ui/UnsavedChangesDialog";
 import { useUnsavedChanges } from "@/lib/useUnsavedChanges";
-import DateTimeInput, { isCompleteDateTime } from "@/components/ui/DateTimeInput";
+import DateTimeInput, { isCompleteDateTime, splitDateTime } from "@/components/ui/DateTimeInput";
 import { ApiError } from "@/services/api";
 
 /** Hoàn thành dự kiến cách giờ đi tối đa (giống VEHICLE_MAX_EXPECTED_END_DAYS ở backend). */
@@ -132,6 +132,9 @@ export default function VehicleTripDialog({ trip, canDelete, onClose, onChanged,
   onDeleted: (id: string) => void;
 }) {
   const open = ["pending", "arranged", "arrived"].includes(trip.status);
+  // After "Đã đi xong" the trip is over: car, driver, time and route are locked (the server
+  // refuses changes too). HR only enters the real price and closes the trip.
+  const editable = trip.status === "pending" || trip.status === "arranged";
   const [vehicleType, setVehicleType] = useState<VehicleType | "">(trip.vehicleType ?? "");
   const [estimatedCost, setEstimatedCost] = useState(trip.estimatedCost ? String(trip.estimatedCost) : "");
   const [driver, setDriver] = useState({ driverName: trip.driverName, driverPlate: trip.driverPlate, driverPhone: trip.driverPhone });
@@ -182,7 +185,10 @@ export default function VehicleTripDialog({ trip, canDelete, onClose, onChanged,
   const [initialRoute, setInitialRoute] = useState(routeValues);
   const vehicleDirty = vehicleValues !== initialVehicle;
   const routeDirty = routeValues !== initialRoute;
-  const [initialCompletion] = useState(() => JSON.stringify({ actualCost, actualEndAt }));
+  // Người đặt bấm "Đã đi xong" sau giờ đi: lúc đó là giờ hoàn thành thật, HR chỉ nhập giá
+  // (server cũng lấy đúng giờ này). Dữ liệu cũ bấm trước giờ đi thì HR vẫn tự nhập.
+  const confirmedEnd = trip.status === "arrived" && trip.arrivedAt && new Date(trip.arrivedAt) > new Date(trip.departAt) ? trip.arrivedAt : null;
+  const [initialCompletion, setInitialCompletion] = useState(() => JSON.stringify({ actualCost, actualEndAt }));
   const completionDirty = JSON.stringify({ actualCost, actualEndAt }) !== initialCompletion || files.length > 0;
   const dirty = vehicleDirty || routeDirty || completionDirty || Boolean(reason.trim());
   const navigation = useUnsavedChanges(dirty, Boolean(busy));
@@ -203,12 +209,23 @@ export default function VehicleTripDialog({ trip, canDelete, onClose, onChanged,
     if (saveVehicle && !isCompleteDateTime(times.expectedEndAt)) { focusInvalid("#vehicle-expected-end"); toast.error("Vui lòng chọn đủ ngày và giờ hoàn thành dự kiến."); return; }
     if (saveRoute && !isCompleteDateTime(times.departAt)) { focusInvalid("#vehicle-admin-depart"); toast.error("Vui lòng chọn đủ ngày và giờ đi."); return; }
     if (saveRoute && trip.roundTrip && !isCompleteDateTime(times.returnAt)) { focusInvalid("#vehicle-admin-return"); toast.error("Vui lòng chọn đủ ngày và giờ về."); return; }
-    const expectedEndAt = saveVehicle ? times.expectedEndAt : toLocalInput(trip.expectedEndAt);
+    // Đổi giờ đi thường kéo theo đổi giờ hoàn thành dự kiến. Nếu HR đã sửa giờ hoàn thành dự kiến
+    // trong form, lưu nó cùng giờ đi mới, khỏi bắt bấm "Lưu thông tin xe" trước.
+    const expectedEndEdited = (JSON.parse(initialVehicle) as { expectedEndAt: string }).expectedEndAt !== times.expectedEndAt;
+    const carryExpectedEnd = saveRoute && !saveVehicle && expectedEndEdited && isCompleteDateTime(times.expectedEndAt);
+    const sendExpectedEnd = saveVehicle || carryExpectedEnd;
+    const expectedEndAt = sendExpectedEnd ? times.expectedEndAt : toLocalInput(trip.expectedEndAt);
     const departAt = saveRoute ? times.departAt : toLocalInput(trip.departAt);
     if (expectedEndAt) {
       // Giờ nhập là giờ Việt Nam (UTC+7). Hoàn thành dự kiến: sau giờ đi, tối đa 90 ngày (giống server).
       const gap = new Date(`${expectedEndAt}:00+07:00`).getTime() - new Date(`${departAt}:00+07:00`).getTime();
-      if (gap <= 0) { focusInvalid("#vehicle-expected-end"); toast.error("Thời gian hoàn thành dự kiến phải sau giờ đi."); return; }
+      if (gap <= 0) {
+        focusInvalid("#vehicle-expected-end");
+        toast.error(saveRoute && !sendExpectedEnd
+          ? "Giờ đi mới đang sau giờ hoàn thành dự kiến. Hãy sửa \"Hoàn thành dự kiến\" ở phần xe, rồi bấm lưu lại."
+          : "Thời gian hoàn thành dự kiến phải sau giờ đi.");
+        return;
+      }
       if (gap > EXPECTED_END_MAX_DAYS * 24 * 60 * 60_000) { focusInvalid("#vehicle-expected-end"); toast.error(`Thời gian hoàn thành dự kiến cách giờ đi tối đa ${EXPECTED_END_MAX_DAYS} ngày.`); return; }
     }
     const message = changeReason.trim();
@@ -221,7 +238,7 @@ export default function VehicleTripDialog({ trip, canDelete, onClose, onChanged,
     const original = { departAt: toLocalInput(trip.departAt), returnAt: toLocalInput(trip.returnAt), expectedEndAt: toLocalInput(trip.expectedEndAt), pickup: trip.pickup, destination: trip.destination };
     const edited = { ...times, ...route };
     for (const key of Object.keys(edited) as (keyof typeof edited)[]) {
-      if (key === "expectedEndAt" ? !saveVehicle : !saveRoute) continue;
+      if (key === "expectedEndAt" ? !sendExpectedEnd : !saveRoute) continue;
       if (edited[key] !== original[key]) Object.assign(input, { [key]: key === "returnAt" ? edited.returnAt || null : edited[key] });
     }
     if (saveVehicle && vehicleType) input.vehicleType = vehicleType;
@@ -230,12 +247,19 @@ export default function VehicleTripDialog({ trip, canDelete, onClose, onChanged,
       if (!cost) { focusInvalid("#vehicle-estimated-cost"); toast.error("Xe ngoài cần nhập giá dự kiến."); return; }
       input.estimatedCost = cost;
     }
-    if (saveVehicle && vehicleType === "company") Object.assign(input, driver);
+    // Company car or Grab: the requester sees who is coming (name, plate, phone).
+    if (saveVehicle && vehicleType) Object.assign(input, driver);
     if (!saveVehicle && !saveRoute) { if (leaveAfterSave) await navigation.leave(); return; }
     setBusy("save");
     try {
       onChanged(await arrangeVehicleTrip(trip.id, input));
       if (saveVehicle) setInitialVehicle(vehicleValues);
+      else if (carryExpectedEnd) setInitialVehicle((current) => JSON.stringify({ ...JSON.parse(current), expectedEndAt: times.expectedEndAt }));
+      // "Hoàn thành thật" mặc định theo giờ dự kiến: dời theo giờ dự kiến mới nếu HR chưa tự sửa.
+      if (sendExpectedEnd && expectedEndEdited && !completionDirty && !confirmedEnd) {
+        setActualEndAt(times.expectedEndAt);
+        setInitialCompletion(JSON.stringify({ actualCost, actualEndAt: times.expectedEndAt }));
+      }
       if (saveRoute) {
         setInitialRoute(JSON.stringify({ departAt: times.departAt, returnAt: times.returnAt, route, changeReason: "" }));
         setChangeReason("");
@@ -253,14 +277,16 @@ export default function VehicleTripDialog({ trip, canDelete, onClose, onChanged,
   const complete = async () => {
     if (vehicleDirty || routeDirty) { toast.error("Vui lòng lưu thông tin xe, thời gian và lộ trình hoặc bỏ chỉnh sửa trước khi chốt chuyến."); return; }
     const cost = money(actualCost);
-    if (!isCompleteDateTime(actualEndAt)) { toast.error("Vui lòng chọn đủ ngày và giờ hoàn thành thật."); return; }
-    if (actualEndAt <= toLocalInput(trip.departAt)) { toast.error("Thời gian hoàn thành thật phải sau giờ đi."); return; }
-    if (new Date(`${actualEndAt}:00+07:00`).getTime() - new Date(trip.departAt).getTime() > EXPECTED_END_MAX_DAYS * 24 * 60 * 60_000) { toast.error(`Thời gian hoàn thành thật cách giờ đi tối đa ${EXPECTED_END_MAX_DAYS} ngày.`); return; }
-    if (!VEHICLE_ALLOW_FUTURE_END && actualEndAt > toLocalInput(new Date().toISOString())) { toast.error("Thời gian hoàn thành thật không được ở tương lai."); return; }
+    if (!confirmedEnd) {
+      if (!isCompleteDateTime(actualEndAt)) { toast.error("Vui lòng chọn đủ ngày và giờ hoàn thành thật."); return; }
+      if (actualEndAt <= toLocalInput(trip.departAt)) { toast.error("Thời gian hoàn thành thật phải sau giờ đi."); return; }
+      if (new Date(`${actualEndAt}:00+07:00`).getTime() - new Date(trip.departAt).getTime() > EXPECTED_END_MAX_DAYS * 24 * 60 * 60_000) { toast.error(`Thời gian hoàn thành thật cách giờ đi tối đa ${EXPECTED_END_MAX_DAYS} ngày.`); return; }
+      if (!VEHICLE_ALLOW_FUTURE_END && actualEndAt > toLocalInput(new Date().toISOString())) { toast.error("Thời gian hoàn thành thật không được ở tương lai."); return; }
+    }
     if (trip.vehicleType === "external" && !cost) { toast.error("Xe ngoài cần nhập giá thật trước khi chốt."); return; }
     setBusy("complete");
     try {
-      onChanged(await completeVehicleTrip(trip.id, { actualCost: trip.vehicleType === "external" ? cost : null, actualEndAt }, files));
+      onChanged(await completeVehicleTrip(trip.id, { actualCost: trip.vehicleType === "external" ? cost : null, actualEndAt: confirmedEnd ? toLocalInput(confirmedEnd) : actualEndAt }, files));
       setFiles([]);
       toast.success("Đã chốt chuyến xe.");
     } catch (error) { toast.error(errorText(error, "Không chốt được chuyến xe.")); } finally { setBusy(""); }
@@ -295,7 +321,12 @@ export default function VehicleTripDialog({ trip, canDelete, onClose, onChanged,
   return (
     <div role="dialog" aria-modal="true" aria-labelledby="vehicle-trip-title" className="fixed inset-0 z-[80] flex items-start justify-center overflow-y-auto bg-slate-950/50 p-3 sm:p-6" onMouseDown={(event) => { if (event.target === event.currentTarget && !busy) requestClose(); }}>
       <UnsavedChangesDialog open={navigation.isPromptOpen} saving={Boolean(busy)} description="Bạn muốn lưu tất cả thay đổi thông tin xe, thời gian và lộ trình trước khi rời?" onContinue={navigation.cancelNavigation} onDiscard={() => void navigation.leave()} onSave={() => { navigation.hidePrompt(); requestAnimationFrame(() => void save("all", true)); }} />
-      <ConfirmDialog open={confirmDelete} title="Xóa vĩnh viễn chuyến xe này?" description={`Chuyến ${trip.status === "cancelled" ? "đã hủy" : "đang xử lý"} sẽ bị xóa khỏi hệ thống cùng ảnh đính kèm và mọi thông báo liên quan. Người đặt không nhận thông báo nào, chuyến cũng biến mất khỏi trang của họ. Không thể hoàn tác.`} cancelLabel="Giữ lại" confirmLabel="Xóa chuyến" onCancel={() => setConfirmDelete(false)} onConfirm={() => void remove()} />
+      <ConfirmDialog open={confirmDelete} title="Xóa vĩnh viễn chuyến xe này?"
+        description={trip.status === "completed"
+          ? `Chuyến đã hoàn thành${trip.vehicleType === "external" && trip.actualCost ? ` (chi phí ${formatVnd(trip.actualCost)})` : ""} sẽ bị xóa khỏi hệ thống cùng ảnh đính kèm và mọi thông báo liên quan. Chi phí của chuyến sẽ biến mất khỏi báo cáo chi phí tháng. Người đặt không nhận thông báo nào. Việc xóa được ghi vào tab Lịch sử xóa. Không thể hoàn tác.`
+          : `Chuyến ${trip.status === "cancelled" ? "đã hủy" : "đang xử lý"} sẽ bị xóa khỏi hệ thống cùng ảnh đính kèm và mọi thông báo liên quan. Người đặt không nhận thông báo nào, chuyến cũng biến mất khỏi trang của họ. Việc xóa được ghi vào tab Lịch sử xóa. Không thể hoàn tác.`}
+        confirmText={trip.status === "completed" ? "XÓA" : undefined}
+        cancelLabel="Giữ lại" confirmLabel="Xóa chuyến" onCancel={() => setConfirmDelete(false)} onConfirm={() => void remove()} />
       <div className="w-full max-w-[1600px] rounded-2xl bg-white shadow-2xl">
         <header className="flex items-start justify-between gap-3 px-5 py-4">
           <div className="min-w-0">
@@ -350,7 +381,7 @@ export default function VehicleTripDialog({ trip, canDelete, onClose, onChanged,
 
           </div>
           <div className="min-w-0 space-y-4 xl:border-r xl:border-slate-200 xl:pr-6">
-          {open ? (
+          {editable ? (
             <Section title={trip.status === "pending" ? "Sắp xếp xe" : "Xe và thông tin chuyến"}>
               <div className="grid gap-3 sm:grid-cols-2">
                 {(["company", "external"] as const).map((type) => (
@@ -365,10 +396,10 @@ export default function VehicleTripDialog({ trip, canDelete, onClose, onChanged,
                   <MoneyInput id="vehicle-estimated-cost" value={estimatedCost} onChange={setEstimatedCost} placeholder="Ví dụ: 150.000" />
                 </label>
               )}
-              {vehicleType === "company" && (
+              {vehicleType && (
                 <div className="mt-3 grid gap-3 sm:grid-cols-3">
-                  <label className="text-sm font-semibold text-slate-700">Tài xế<input maxLength={100} value={driver.driverName} onChange={(event) => setDriver({ ...driver, driverName: event.target.value })} className={`${INPUT} mt-1.5`} /></label>
-                  <label className="text-sm font-semibold text-slate-700">Biển số<input maxLength={20} value={driver.driverPlate} onChange={(event) => setDriver({ ...driver, driverPlate: event.target.value })} className={`${INPUT} mt-1.5`} /></label>
+                  <label className="text-sm font-semibold text-slate-700">{vehicleType === "external" ? "Tài xế Grab" : "Tài xế"}<input placeholder={vehicleType === "external" ? "Tên trên ứng dụng" : undefined} maxLength={100} value={driver.driverName} onChange={(event) => setDriver({ ...driver, driverName: event.target.value })} className={`${INPUT} mt-1.5`} /></label>
+                  <label className="text-sm font-semibold text-slate-700">Biển số<input maxLength={20} placeholder={vehicleType === "external" ? "Ví dụ: 51A-123.45" : undefined} value={driver.driverPlate} onChange={(event) => setDriver({ ...driver, driverPlate: event.target.value })} className={`${INPUT} mt-1.5`} /></label>
                   <label className="text-sm font-semibold text-slate-700">SĐT tài xế<input type="tel" maxLength={20} value={driver.driverPhone} onChange={(event) => setDriver({ ...driver, driverPhone: event.target.value })} className={`${INPUT} mt-1.5`} /></label>
                 </div>
               )}
@@ -415,13 +446,16 @@ export default function VehicleTripDialog({ trip, canDelete, onClose, onChanged,
 
             </Section>
           ) : (
-            <Section title="Kết quả">
+            <Section title={trip.status === "arrived" ? "Xe và thông tin chuyến" : "Kết quả"}>
+              {trip.status === "arrived" && <p className="mb-3 flex items-start gap-2 rounded-xl bg-slate-100 px-3 py-2 text-sm text-slate-600"><Lock aria-hidden="true" size={15} className="mt-0.5 shrink-0 text-slate-400" />Người đặt đã báo đi xong nên xe, tài xế, thời gian và lộ trình đã khóa. Chỉ còn nhập giá thật để chốt chuyến.</p>}
               <dl className="grid gap-3">
                 <Info label="Loại xe">{trip.vehicleType ? VEHICLE_TYPE_LABELS[trip.vehicleType] : "—"}</Info>
-                {trip.vehicleType === "external" ? <>
+                {trip.vehicleType === "external" && <>
                   <Info label="Giá dự kiến">{formatVnd(trip.estimatedCost)}</Info>
-                  <Info label="Giá thật">{formatVnd(trip.actualCost)}</Info>
-                </> : <Info label="Tài xế">{[trip.driverName, trip.driverPlate, trip.driverPhone].filter(Boolean).join(" · ")}</Info>}
+                  {trip.status === "completed" && <Info label="Giá thật">{formatVnd(trip.actualCost)}</Info>}
+                </>}
+                {trip.vehicleType && <Info label="Tài xế">{[trip.driverName, trip.driverPlate, trip.driverPhone].filter(Boolean).join(" · ") || "—"}</Info>}
+                {trip.status === "arrived" && <Info label="Hoàn thành dự kiến">{formatTripTime(trip.expectedEndAt)}</Info>}
                 {trip.status === "completed" && <Info label="Hoàn thành thật">{formatTripTime(trip.actualEndAt)}<span className="block text-xs font-normal text-slate-500">Dự kiến: {formatTripTime(trip.expectedEndAt)}</span></Info>}
                 {trip.completedBy && <Info label="Chốt bởi">{trip.completedBy.name} · {formatTripTime(trip.completedAt)}</Info>}
                 {trip.cancel && <Info label={trip.cancel.byRequester ? "Người đặt hủy" : `Hủy bởi ${trip.cancel.byName}`}>{trip.cancel.reason}</Info>}
@@ -435,8 +469,17 @@ export default function VehicleTripDialog({ trip, canDelete, onClose, onChanged,
               <div className="grid gap-4 sm:grid-cols-2">
                 <div className="text-sm font-semibold text-slate-700">
                   <p className="mb-1.5">Thời gian hoàn thành thật <span className="text-rose-500">*</span></p>
-                  <DateTimeInput dateLabel="Ngày hoàn thành thật" timeLabel="Giờ hoàn thành thật" min={toLocalInput(trip.departAt)} value={actualEndAt} onChange={setActualEndAt} />
-                  <span className="mt-1 block text-xs font-normal text-slate-500">Mặc định bằng giờ dự kiến.</span>
+                  {confirmedEnd ? <>
+                    {/* Cùng bố cục 2 ô ngày / giờ như ô nhập thường, chỉ khóa lại. */}
+                    <div className="grid grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] gap-2" title="Theo lúc người đặt xác nhận đi xong">
+                      <p aria-label="Ngày hoàn thành thật (đã khóa)" className="flex h-[42px] min-w-0 cursor-not-allowed items-center justify-between gap-2 rounded-lg border border-slate-200 bg-slate-100 px-3 text-[15px] font-normal text-slate-600"><span className="truncate">{splitDateTime(toLocalInput(confirmedEnd)).date.split("-").reverse().join(" / ")}</span><Lock aria-hidden="true" size={16} className="shrink-0 text-slate-400" /></p>
+                      <p aria-label="Giờ hoàn thành thật (đã khóa)" className="flex h-[42px] min-w-0 cursor-not-allowed items-center gap-2 rounded-lg border border-slate-200 bg-slate-100 px-3 text-sm font-normal text-slate-600"><Clock aria-hidden="true" size={17} className="shrink-0 text-slate-400" /><span className="flex-1 truncate">{splitDateTime(toLocalInput(confirmedEnd)).time}</span><Lock aria-hidden="true" size={14} className="shrink-0 text-slate-400" /></p>
+                    </div>
+                    <span className="mt-1 block text-xs font-normal text-slate-500">Theo lúc người đặt xác nhận đi xong, không sửa được.</span>
+                  </> : <>
+                    <DateTimeInput dateLabel="Ngày hoàn thành thật" timeLabel="Giờ hoàn thành thật" min={toLocalInput(trip.departAt)} value={actualEndAt} onChange={setActualEndAt} />
+                    <span className="mt-1 block text-xs font-normal text-slate-500">Mặc định bằng giờ dự kiến.</span>
+                  </>}
                 </div>
                 {trip.vehicleType === "external" && (
                   <label className="block text-sm font-semibold text-slate-700">Giá thật (VND) <span className="text-rose-500">*</span>
@@ -474,8 +517,8 @@ export default function VehicleTripDialog({ trip, canDelete, onClose, onChanged,
         {showCancel && <div className="fixed inset-0 z-[90] flex items-center justify-center bg-slate-950/50 p-4"><div role="dialog" aria-modal="true" aria-labelledby="cancel-trip-title" className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl"><h3 id="cancel-trip-title" className="text-lg font-bold text-slate-900">Hủy chuyến xe?</h3><p className="mt-2 text-sm text-slate-500">Nhập lý do để người đặt biết vì sao chuyến bị hủy.</p><label className="mt-4 block text-sm font-semibold text-slate-700">Lý do hủy<textarea autoFocus rows={3} maxLength={300} value={reason} onChange={(event) => setReason(event.target.value)} placeholder="Nhập lý do hủy chuyến..." className={`${INPUT} mt-1.5`} /></label><div className="mt-4 flex justify-end gap-2"><button type="button" disabled={Boolean(busy)} onClick={() => setShowCancel(false)} className="rounded-xl border border-slate-200 px-4 py-2 text-sm font-semibold">Quay lại</button><button type="button" disabled={Boolean(busy)} onClick={() => void cancel()} className="rounded-xl border border-rose-200 px-4 py-2 text-sm font-bold text-rose-700 disabled:opacity-60">{busy === "cancel" ? "Đang hủy…" : "Xác nhận hủy"}</button></div></div></div>}
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 px-5 py-4">
           {open && <button type="button" disabled={Boolean(busy)} onClick={() => setShowCancel(true)} className="rounded-xl border border-rose-200 px-4 py-2 text-sm font-bold text-rose-700 disabled:opacity-60">Hủy chuyến</button>}
-          {/* Completed trips stay for the cost reports. */}
-          {trip.status !== "completed" && canDelete && (
+          {/* Any status, completed trips too: only with the "Xóa vĩnh viễn chuyến xe" right. */}
+          {canDelete && (
             <div className="flex justify-end">
               <button type="button" disabled={Boolean(busy)} onClick={() => setConfirmDelete(true)} className="inline-flex items-center gap-1.5 rounded-xl border border-rose-200 px-4 py-2 text-sm font-semibold text-rose-600 hover:bg-rose-50 disabled:opacity-60"><Trash2 aria-hidden="true" size={15} />Xóa vĩnh viễn</button>
             </div>
