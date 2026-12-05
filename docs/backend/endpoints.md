@@ -130,7 +130,7 @@ Bài truyền thông không còn phạm vi Công khai/Nội bộ: cả cổng l�
 
 ## Đặt xe
 
-Nhân viên gửi yêu cầu (đón/đưa khách hoặc giao/nhận hàng); HR (quyền `vehicles:manage`) chọn xe công ty hoặc xe ngoài (Grab), nhập giá dự kiến và giá thật, chốt chuyến. Quyền `vehicles:delete` (Phân quyền: "Xóa vĩnh viễn chuyến xe") xóa hẳn chuyến đã hủy hoặc đang xử lý (`pending`, `arranged`, `arrived`) cùng ảnh và mọi thông báo về chuyến đó; không báo cho người đặt, chuyến cũng biến mất khỏi trang của họ. Chuyến đã hoàn thành không bao giờ xóa được (giữ cho báo cáo chi phí).
+Nhân viên gửi yêu cầu (đón/đưa khách hoặc giao/nhận hàng); HR (quyền `vehicles:manage`) chọn xe công ty hoặc xe ngoài (Grab), nhập giá dự kiến và giá thật, chốt chuyến. Quyền `vehicles:delete` (Phân quyền: "Xóa vĩnh viễn chuyến xe") xóa hẳn mọi chuyến, kể cả chuyến `completed` (chi phí của chuyến rời khỏi báo cáo tháng), cùng ảnh và mọi thông báo về chuyến đó; không báo cho người đặt, chuyến cũng biến mất khỏi trang của họ. Mỗi lần xóa ghi một dòng audit log `vehicle_booking.permanently_deleted` (người xóa, thời điểm, thông tin chuyến và chi phí lúc xóa), xem ở tab "Lịch sử xóa". Giao diện bắt gõ "XÓA" khi xóa chuyến đã hoàn thành.
 
 Yêu cầu đặt xe hỗ trợ `extraDestinations`, một mảng tùy chọn tối đa 20 địa chỉ bổ sung, mỗi địa chỉ từ 3 đến 300 ký tự. `destination` vẫn là điểm đến đầu tiên. Các chuyến cũ không có mảng này được trả về với danh sách rỗng.
 
@@ -152,18 +152,21 @@ Kiểm tra dữ liệu (frontend `src/lib/vehicleValidation.ts` và backend dùn
 | PATCH | `/admin/vehicles/:id` | như trên, validate | chọn xe/sửa chuyến; bắt buộc `expectedEndAt` (HR quyết định, người đặt không nhập); xe ngoài cần `estimatedCost`; báo người đặt. Đổi giờ đi/giờ về/điểm đón/điểm đến so với yêu cầu thì bắt buộc `changeReason` (≥ 3 ký tự): lưu vào `changes[]` và gửi người đặt qua thông báo web + email. Không đổi gì mà vẫn gửi `changeReason` thì lưu thành lời nhắn của HR (`items` rỗng) và cũng gửi người đặt. HR không sửa được `note` của người đặt |
 | POST | `/admin/vehicles/:id/complete` | như trên, multipart `receipts` | chốt; bắt buộc `actualEndAt` (giờ hoàn thành thật, giờ Việt Nam, sau giờ đi và không ở tương lai); xe ngoài cần thêm `actualCost` |
 | POST | `/admin/vehicles/:id/cancel` | như trên | `reason` bắt buộc |
-| DELETE | `/admin/vehicles/:id` | thêm `vehicles:delete` | mọi chuyến trừ `completed` (409); xóa luôn ảnh và mọi thông báo về chuyến; không báo cho ai |
+| DELETE | `/admin/vehicles/:id` | thêm `vehicles:delete` | mọi trạng thái, kể cả `completed`; xóa luôn ảnh và mọi thông báo về chuyến; không báo cho ai; ghi audit log |
+| GET | `/admin/vehicles/deleted?page=&limit=` | thêm `vehicles:delete` | "Lịch sử xóa": `items[]` gồm `deletedAt`, `deletedBy {name,email}`, `trip` (trạng thái, người đặt, giờ đi, lộ trình, loại xe, tài xế, giá dự kiến/thật lúc xóa), mới nhất trước; `pagination` |
 | GET | `/admin/vehicles/report?month=YYYY-MM` | `vehicles:manage` | một tháng, tính chung cả công ty (không tách phòng ban): `totals.externalTrips`, `totals.externalCost` (giá thật), `totals.companyTrips` (xe công ty không tính tiền), `totals.notClosed`; chỉ chuyến `completed` |
 | GET | `/admin/vehicles/report/export?month=YYYY-MM` | `vehicles:manage` | file Excel |
 | GET/POST | `/admin/notifications`, `/unread-count`, `/read-all`, `/:id/read` | ADMIN GATE | chuông thông báo trong trang quản trị |
 
-Nhắc tự động (job `vehicle-booking-reminder`, mỗi phút): người đặt được nhắc trên web và email trước giờ đi 15 phút. HR được báo trên web khi có yêu cầu mới, khi người đặt bấm "Đã đi xong", hoặc khi quá giờ hoàn thành dự kiến mà chưa chốt. 30 phút sau lần báo đó mà vẫn chưa chốt thì gửi email cho mọi tài khoản có quyền `vehicles:manage`.
+Nhắc tự động (job `vehicle-booking-reminder`, mỗi phút): người đặt được nhắc trên web trước giờ đi 15 phút (không gửi email nhắc; người đặt đã nhận email khi HR sắp xếp xe). HR được báo trên web khi có yêu cầu mới, khi người đặt bấm "Đã đi xong", hoặc khi quá giờ hoàn thành dự kiến mà chưa chốt. 30 phút sau lần báo đó mà vẫn chưa chốt thì gửi email cho mọi tài khoản có quyền `vehicles:manage`.
 Thông báo vàng ở danh sách chuyến (`waiting` của `GET /admin/vehicles`) chỉ đếm yêu cầu `pending`.
+"Đã đi xong" (`markArrived`) chỉ nhận từ giờ đi trở đi (trước đó trả 409). Khi chốt chuyến `arrived` có `arrivedAt` sau giờ đi, server lấy `arrivedAt` làm `actualEndAt` và bỏ qua giờ HR gửi lên; HR chỉ nhập giá thật (xe ngoài). Chuyến `arrived` không sửa được xe, tài xế, giờ hay lộ trình nữa (`PATCH` sắp xếp trả 409).
 
 Người nhận thông báo đặt xe ("HR") là Admin gốc và các tài khoản `manager` có nhóm quyền (đang bật) chứa `vehicles:manage`.
 
 Tài khoản người đặt bị xóa (vào thùng rác) hoặc bị khóa (khóa tay, sửa trạng thái, hoặc tự khóa vì nhân viên nghỉ việc/xóa hồ sơ): các chuyến `pending`/`arranged` của người đó tự chuyển `cancelled` (lý do "Tài khoản người đặt đã bị xóa/khóa.", người hủy là admin thao tác hoặc "Hệ thống"), HR nhận thông báo `vehicle-requester-removed` cho từng chuyến (`services/vehicle/vehicle-account-closed.ts`). Chuyến `arrived`/`completed` giữ nguyên cho báo cáo. Khóa do nhập sai mật khẩu là tạm thời nên không hủy chuyến. Người đặt không còn hoạt động không nhận thông báo web hay email nào nữa. API phía HR trả thêm `requesterStatus` (`active` / `locked` / `deleted`) để giao diện hiện nhãn cảnh báo.
 
-- Yêu cầu mới: nếu còn ít nhất một HR đang mở trang `/admin` (đang giữ luồng `GET /admin/notifications/stream`, hoặc vừa ngắt dưới 60 giây) thì chỉ báo trên web. Không còn ai mở thì gửi email cho tất cả HR. Hệ thống chỉ biết trang đang mở, không biết người có ngồi trước máy hay không.
+- Yêu cầu mới: báo trên web và gửi email cho tất cả HR (kể cả người đang mở trang `/admin`).
+- Email cho người đặt (mỗi thao tác của HR tối đa một email): khi HR sắp xếp xe (`emailRequesterArranged`, kèm thay đổi giờ/lộ trình hoặc lời nhắn nếu có cùng lúc); khi HR đổi giờ/lộ trình hoặc gửi lời nhắn sau đó (`emailRequesterChange`); khi HR đổi loại xe, tài xế, biển số hoặc SĐT tài xế (`emailRequesterVehicleChange`); khi HR hủy chuyến (`emailRequesterCancelled`). Chỉ đổi giá dự kiến hoặc giờ hoàn thành dự kiến (thông tin riêng của HR) thì người đặt không nhận thông báo nào.
 - Yêu cầu vẫn `pending` sau giờ đi 5 phút: báo trên web cho HR và người đặt, gửi email cho tất cả HR (kể cả người đang mở web). Mỗi yêu cầu chỉ gửi một lần (cờ `pendingOverdueNotifiedAt`), bỏ qua yêu cầu có giờ đi cũ hơn 24 giờ.
 - Gửi email cho từng HR riêng; một địa chỉ lỗi không chặn các địa chỉ khác.

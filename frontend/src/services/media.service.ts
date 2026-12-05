@@ -58,6 +58,7 @@ function mapPublicMedia(post: ApiMedia): NewsItem {
     createdAt: post.createdAt,
     author: getEmployeeDepartmentLabel(post.authorDepartment),
     image: post.coverImage?.trim() || FALLBACK_IMAGE,
+    coverImage: post.coverImage?.trim() || undefined,
     featured: post.featured,
     featuredAt: post.featuredAt,
   };

@@ -4,7 +4,6 @@ import { notificationRepository } from "../../repositories/user/notification.rep
 import { vehicleBookingRepository } from "../../repositories/vehicle-booking.repository";
 import { emailService } from "../notification/email.service";
 import { adminAccountRepository } from "../../repositories/admin/account.repository";
-import { notificationPresence } from "../../utils/notification/notificationEvents";
 
 const PURPOSE_LABEL = { guest: "Đón/đưa khách", delivery: "Giao/nhận hàng" } as const;
 const TYPE_LABEL = { company: "Xe công ty", external: "Xe ngoài (Grab)" } as const;
@@ -43,6 +42,19 @@ const hrRequestRows = (trip: StoredVehicleBooking): [string, string][] => [
   ["Điểm đến", trip.destination],
 ];
 
+/** The trip as the requester needs it in an email: where, when and which car. */
+const requesterTripRows = (trip: StoredVehicleBooking): [string, string][] => [
+  ...(trip.forOther ? [["Đặt giúp cho", `${trip.forOtherName} · ${trip.forOtherPhone}`]] as [string, string][] : []),
+  ["Mục đích", PURPOSE_LABEL[trip.purpose]],
+  [trip.purpose === "delivery" ? "Hàng" : "Khách hàng", trip.purpose === "delivery" ? (trip.goodsDescription ?? "") : trip.customerName],
+  ["Giờ đi", formatVietnamTime(trip.departAt)],
+  ["Điểm đón", trip.pickup],
+  ["Điểm đến", trip.destination],
+  ...(trip.extraDestinations ?? []).map((destination, index): [string, string] => [`Điểm đến ${index + 2}`, destination]),
+  ["Xe", trip.vehicleType ? TYPE_LABEL[trip.vehicleType] : "HR chưa sắp xếp xe"],
+  ...(trip.driverName || trip.driverPhone ? [["Tài xế", [trip.driverName, trip.driverPlate, trip.driverPhone].filter(Boolean).join(" · ")] as [string, string]] : []),
+];
+
 /** One email per manager; a failed address does not stop the others. */
 async function emailManagers(accounts: { email: string; name: string }[], notice: { subject: string; heading: string; rows: [string, string][]; footer: string }) {
   for (const account of accounts) {
@@ -66,7 +78,7 @@ export const vehicleNotifier = {
       if (!(await requesterReachable(trip))) return;
       const titles = {
         "vehicle-arranged": `Đã sắp xếp xe: ${trip.vehicleType ? TYPE_LABEL[trip.vehicleType] : ""}${change?.items.length ? " (có thay đổi giờ/lộ trình)" : change ? " (có lời nhắn của HR)" : ""}`,
-        "vehicle-updated": change?.items.length ? "HR đã đổi giờ/lộ trình chuyến xe của bạn" : change ? "HR gửi lời nhắn về chuyến xe của bạn" : "HR đã cập nhật chuyến xe của bạn",
+        "vehicle-updated": change?.items.length ? "HR đã đổi giờ/lộ trình chuyến xe của bạn" : change ? "HR gửi lời nhắn về chuyến xe của bạn" : "HR đã đổi thông tin xe/tài xế cho chuyến của bạn",
         "vehicle-completed": "Chuyến xe đã hoàn thành",
         "vehicle-cancelled": "Chuyến xe đã bị hủy",
         "vehicle-reminder": "Chuyến xe khởi hành sau 15 phút",
@@ -108,15 +120,10 @@ export const vehicleNotifier = {
     });
   },
 
-  /**
-   * Email for a new request, only when no vehicle manager has the admin site open
-   * (whoever has it open already got the bell and the chime).
-   */
+  /** Email to every vehicle manager for a new request (also those who have the admin site open). */
   emailHrNew(trip: StoredVehicleBooking) {
     return safely("email yêu cầu mới", async () => {
-      const accounts = await vehicleBookingRepository.managerAccounts();
-      if (accounts.some((account) => notificationPresence.isOnline(account.id, "admin"))) return;
-      await emailManagers(accounts, {
+      await emailManagers(await vehicleBookingRepository.managerAccounts(), {
         subject: `Yêu cầu đặt xe mới - ${trip.requester.name} (${formatVietnamTime(trip.departAt)})`,
         heading: "Có yêu cầu đặt xe mới",
         rows: hrRequestRows(trip),
@@ -145,8 +152,8 @@ export const vehicleNotifier = {
         subject: change.items.length ? `Chuyến xe của bạn có thay đổi (${formatVietnamTime(trip.departAt)})` : `HR gửi lời nhắn về chuyến xe (${formatVietnamTime(trip.departAt)})`,
         heading: change.items.length ? "HR đã thay đổi chuyến xe của bạn" : "Lời nhắn của HR về chuyến xe",
         greeting: `Xin chào ${trip.requester.name},`,
+        changes: change.items,
         rows: [
-          ...change.items.map((item) => [item.label, `${item.from} → ${item.to}`] as [string, string]),
           [change.items.length ? "Lý do" : "Lời nhắn", change.reason],
           ["Giờ đi", formatVietnamTime(trip.departAt)],
           ["Người gửi", change.by.name],
@@ -159,29 +166,55 @@ export const vehicleNotifier = {
     });
   },
 
-  /** Email to the requester 15 minutes before departure. */
-  emailRequesterReminder(trip: StoredVehicleBooking) {
-    return safely("email nhắc người đặt", async () => {
+  /**
+   * Email to the requester when HR arranges the car. A time/route change or a note made at
+   * the same moment goes in this same email (one email per action).
+   */
+  emailRequesterArranged(trip: StoredVehicleBooking, change: VehicleChange | null) {
+    return safely("email đã sắp xếp xe", async () => {
       if (!(await requesterReachable(trip))) return;
       await emailService.sendNotice(trip.requester.email, {
-        subject: `Nhắc chuyến xe lúc ${formatVietnamTime(trip.departAt)}`,
-        heading: "Chuyến xe sắp khởi hành",
+        subject: `Đã sắp xếp xe cho chuyến lúc ${formatVietnamTime(trip.departAt)}`,
+        heading: change?.items.length ? "HR đã sắp xếp xe (có thay đổi giờ/lộ trình)" : "HR đã sắp xếp xe cho chuyến của bạn",
+        greeting: `Xin chào ${trip.requester.name},`,
+        changes: change?.items ?? [],
+        rows: [
+          ...(change ? [[change.items.length ? "Lý do thay đổi" : "Lời nhắn của HR", change.reason]] as [string, string][] : []),
+          ...requesterTripRows(trip),
+        ],
+        footer: "Vui lòng có mặt ở điểm đón đúng giờ. Có thắc mắc, vui lòng liên hệ HR.",
+      });
+    });
+  },
+
+  /** Email to the requester when HR changes the car or the driver (name, plate, phone) of an arranged trip. */
+  emailRequesterVehicleChange(trip: StoredVehicleBooking) {
+    return safely("email đổi xe/tài xế", async () => {
+      if (!(await requesterReachable(trip))) return;
+      await emailService.sendNotice(trip.requester.email, {
+        subject: `Thông tin xe đã thay đổi - chuyến lúc ${formatVietnamTime(trip.departAt)}`,
+        heading: "HR đã đổi thông tin xe/tài xế",
+        greeting: `Xin chào ${trip.requester.name},`,
+        rows: requesterTripRows(trip),
+        footer: "Thông tin trên là thông tin mới nhất. Có thắc mắc, vui lòng liên hệ HR.",
+      });
+    });
+  },
+
+  /** Email to the requester when HR cancels the trip, with the reason. */
+  emailRequesterCancelled(trip: StoredVehicleBooking) {
+    return safely("email hủy chuyến", async () => {
+      if (!(await requesterReachable(trip))) return;
+      await emailService.sendNotice(trip.requester.email, {
+        subject: `Chuyến xe lúc ${formatVietnamTime(trip.departAt)} đã bị hủy`,
+        heading: "Chuyến xe của bạn đã bị hủy",
         greeting: `Xin chào ${trip.requester.name},`,
         rows: [
-          ...(trip.forOther ? [["Đặt giúp cho", `${trip.forOtherName} · ${trip.forOtherPhone}`]] as [string, string][] : []),
-          ["Mục đích", PURPOSE_LABEL[trip.purpose]],
-          ...(trip.purpose === "delivery"
-            ? [["Người gửi", `${trip.senderName} · ${trip.senderPhone}`], ["Người nhận", `${trip.receiverName} · ${trip.receiverPhone}`], ["Hàng hóa", trip.goodsDescription ?? ""], ["Số lượng / khối lượng", trip.goodsQuantity ?? ""]] as [string, string][]
-            : [["Khách hàng", trip.customerName]] as [string, string][]),
-          ["Giờ đi", formatVietnamTime(trip.departAt)],
-          ["Điểm đón", trip.pickup],
-          ...(trip.pickupLocation?.lat != null ? [["Bản đồ điểm đón", `https://www.google.com/maps?q=${trip.pickupLocation.lat},${trip.pickupLocation.lng}`]] as [string, string][] : []),
-          ["Điểm đến", trip.destination],
-          ...(trip.extraDestinations ?? []).map((destination, index): [string, string] => [`Điểm đến ${index + 2}`, destination]),
-          ["Xe", trip.vehicleType ? TYPE_LABEL[trip.vehicleType] : "HR chưa sắp xếp xe"],
-          ...(trip.driverName || trip.driverPhone ? [["Tài xế", [trip.driverName, trip.driverPlate, trip.driverPhone].filter(Boolean).join(" · ")] as [string, string]] : []),
+          ["Lý do hủy", trip.cancel?.reason ?? ""],
+          ["Người hủy", trip.cancel?.by.name ?? "HR"],
+          ...requesterTripRows(trip),
         ],
-        footer: "Đi xong, hãy bấm \"Đã đi xong\" trong mục Chuyến xe của tôi để HR chốt chuyến.",
+        footer: "Nếu vẫn cần xe, vui lòng đặt yêu cầu mới hoặc liên hệ HR.",
       });
     });
   },

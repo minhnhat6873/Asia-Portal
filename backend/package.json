@@ -35,7 +35,7 @@
     "build": "tsc",
     "start": "node dist/index.js",
     "test": "jest",
-    "test:integration": "ts-node integration-tests/meeting-booking.integration.ts",
+    "test:integration": "ts-node integration-tests/meeting-booking.integration.ts && ts-node integration-tests/login-guard.integration.ts",
     "seed:admin": "ts-node scripts/create-admin.ts",
     "seed:employees": "ts-node scripts/seed-employees.ts",
     "seed:media": "ts-node scripts/seed-media.ts",
