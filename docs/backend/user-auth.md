@@ -1,5 +1,7 @@
 # Xác thực cổng người dùng
 
+Khôi phục mật khẩu: cùng quy tắc với cổng quản trị (giới hạn theo email, xem [auth-and-permissions.md](auth-and-permissions.md)). Mọi câu trả lời giống nhau dù email có tài khoản hay không. SMTP chạy độc lập với HTTP; gửi lỗi thì xóa đúng mã vừa tạo; sàn phản hồi 300 ms để giảm tín hiệu thời gian. Tác vụ gửi chưa có hàng đợi bền vững qua lần khởi động lại tiến trình.
+
 API riêng `/user/auth` giữ luồng quản trị `/admin/auth` hoạt động độc lập.
 
 | Phương thức | Endpoint | Mục đích |
@@ -25,9 +27,10 @@ trắng và không dấu; xác nhận phải trùng nguyên văn. Số di độn
 chuẩn hóa từ `+84` thành `0`, hỗ trợ dấu cách/dấu chấm/gạch nối.
 
 OTP 6 số ngẫu nhiên, hạn 3 phút; chỉ lưu HMAC-SHA256 bằng `OTP_SECRET`, ràng buộc
-email, mục đích và requestId. Sai tối đa 5 lần, cập nhật nguyên tử. Gửi lại đợi
-60 giây, tối đa 3 lần và không đặt lại số lần sai. Không cho yêu cầu mới ghi đè
-challenge còn hạn. SMTP lỗi xóa/khôi phục đúng thế hệ challenge bằng CAS.
+email, mục đích và requestId. Sai tối đa 5 lần, cập nhật nguyên tử. Đăng ký: gửi lại
+đợi 60 giây, tối đa 3 lần và không đặt lại số lần sai; không cho yêu cầu mới ghi đè
+challenge còn hạn; SMTP lỗi xóa/khôi phục đúng thế hệ challenge bằng CAS. Quên mật
+khẩu: mỗi mã mới thay mã cũ và có 5 lần nhập riêng, tối đa 5 mã / 2 giờ mỗi email.
 
 Xác minh đăng ký và đặt lại mật khẩu dùng transaction MongoDB (cần replica set),
 tiêu thụ đúng một challenge. Tài khoản mới luôn user/pending, không tin role hay

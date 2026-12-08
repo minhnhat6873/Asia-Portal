@@ -16,10 +16,20 @@ export function isUserRegistrationEnabled(): boolean {
   return parseBoolean(process.env.USER_REGISTRATION_ENABLED, false);
 }
 
+/**
+ * Sign-in cookies only travel over https ("Secure"). AUTH_COOKIE_SECURE decides; when it is
+ * missing, production (NODE_ENV=production) turns it on, so a server set up without that line
+ * is still protected. AUTH_COOKIE_SECURE=false is only for a plain-http test (sign-in breaks
+ * over http otherwise); the backend warns about it at start in production.
+ */
+export function isAuthCookieSecure(): boolean {
+  return parseBoolean(process.env.AUTH_COOKIE_SECURE, process.env.NODE_ENV === "production");
+}
+
 function getBaseCookieOptions(): CookieOptions {
   return {
     httpOnly: true,
-    secure: parseBoolean(process.env.AUTH_COOKIE_SECURE, false),
+    secure: isAuthCookieSecure(),
     sameSite: "lax",
     path: "/",
   };

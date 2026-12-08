@@ -7,12 +7,15 @@ type Recovery = {
   code: string;
   purpose: "register" | "reset";
   expiresAt: number;
+  /** When "Gửi lại mã" opens (the server says how long to wait). */
+  resendAt: number;
 };
 type RecoveryContextValue = Recovery & {
   start: (
     email: string,
     purpose?: Recovery["purpose"],
     expiresInSeconds?: number,
+    resendAfterSeconds?: number,
   ) => void;
   verify: (code: string) => void;
   clear: () => void;
@@ -22,6 +25,7 @@ const initial: Recovery = {
   code: "",
   purpose: "reset",
   expiresAt: 0,
+  resendAt: 0,
 };
 const RecoveryContext = createContext<RecoveryContextValue | null>(null);
 
@@ -33,12 +37,13 @@ export function RecoveryProvider({ children }: { children: ReactNode }) {
     <RecoveryContext.Provider
       value={{
         ...challenge,
-        start: (email, purpose = "reset", expiresInSeconds = 180) =>
+        start: (email, purpose = "reset", expiresInSeconds = 180, resendAfterSeconds = 60) =>
           setChallenge({
             email,
             purpose,
             code: "",
             expiresAt: Date.now() + expiresInSeconds * 1000,
+            resendAt: Date.now() + resendAfterSeconds * 1000,
           }),
         verify: (code) => setChallenge((current) => ({ ...current, code })),
         clear: () => setChallenge(initial),

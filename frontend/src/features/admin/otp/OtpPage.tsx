@@ -35,11 +35,14 @@ function OtpScreen() {
   }, [target, router]);
   const [otp, setOtp] = useState<string[]>(Array(6).fill(""));
   const [isVerifying, setIsVerifying] = useState(false);
-  const [countdown, setCountdown] = useState(59);
+  const [countdown, setCountdown] = useState(() =>
+    Math.max(0, Math.ceil((recovery.resendAt - Date.now()) / 1000)),
+  );
   const [otpExpiryCountdown, setOtpExpiryCountdown] = useState(() =>
     Math.max(0, Math.ceil((recovery.expiresAt - Date.now()) / 1000)),
   );
   const [hasError, setHasError] = useState(false);
+  const [errorText, setErrorText] = useState("Mã xác thực không hợp lệ. Vui lòng thử lại.");
   const inputRefs = useRef<(HTMLInputElement | null)[]>([]);
 
   /** Derived rather than stored, so no state is set inside the effect. */
@@ -113,6 +116,7 @@ function OtpScreen() {
     const code = otp.join("");
 
     if (isOtpExpired) {
+      setErrorText("Mã OTP đã hết hạn. Vui lòng bấm \"Gửi lại mã mới\".");
       setHasError(true);
       showToast(
         "Mã OTP đã hết hạn",
@@ -123,6 +127,7 @@ function OtpScreen() {
     }
 
     if (code.length < 6) {
+      setErrorText("Vui lòng nhập đủ 6 chữ số.");
       setHasError(true);
       showToast(
         "Chưa đủ 6 số",
@@ -147,6 +152,9 @@ function OtpScreen() {
         error instanceof ApiError
           ? error.message
           : "Không thể xác thực mã OTP. Vui lòng thử lại.";
+      // 410: the code expired or was cancelled after 5 wrong entries; a new one may be asked for now.
+      if (error instanceof ApiError && error.status === 410) setCountdown(0);
+      setErrorText(message);
       setHasError(true);
       showToast("Xác thực chưa thành công", message, "error");
     } finally {
@@ -156,14 +164,14 @@ function OtpScreen() {
   const handleResend = async () => {
     try {
       const result = await resendPasswordResetOtp(target);
-      setCountdown(59);
-      recovery.start(result.email, "reset", result.expiresInSeconds);
+      setCountdown(result.resendAfterSeconds);
+      recovery.start(result.email, "reset", result.expiresInSeconds, result.resendAfterSeconds);
       setOtpExpiryCountdown(result.expiresInSeconds);
       setOtp(Array(6).fill(""));
       setHasError(false);
       showToast(
-        "Mã OTP mới đã được gửi",
-        "Vui lòng kiểm tra hộp thư email của bạn.",
+        "Đã tiếp nhận yêu cầu",
+        "Nếu email này có tài khoản phù hợp và đủ điều kiện gửi lại, bạn sẽ nhận được mã khôi phục mật khẩu.",
         "success",
       );
       inputRefs.current[0]?.focus();
@@ -190,7 +198,7 @@ function OtpScreen() {
             </div>
             <h1 className={TITLE}>Xác thực mã OTP</h1>
             <p className={`${SUBTITLE} leading-relaxed`}>
-              Nhập mã số gồm 6 chữ số vừa được gửi đến
+              Nếu email có tài khoản phù hợp, hãy nhập mã 6 chữ số nhận tại
             </p>
             <div className="mt-1 inline-flex items-center gap-1.5 rounded-full border border-[#f5c800]/25 bg-white/[0.06] px-3 py-1 text-xs font-semibold text-[#f5c800]">
               <Mail className="h-3.5 w-3.5 text-[#f5c800]" />
@@ -222,8 +230,8 @@ function OtpScreen() {
                 ))}
               </div>
               {hasError && (
-                <p className="mt-2 text-center text-xs font-medium text-rose-500">
-                  Mã xác thực không hợp lệ. Vui lòng thử lại.
+                <p role="alert" className="mt-2 text-center text-xs font-medium text-rose-500">
+                  {errorText}
                 </p>
               )}
             </div>

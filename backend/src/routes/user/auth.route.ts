@@ -12,6 +12,8 @@ const limiter = (limit: number, skipSuccessfulRequests = false) => rateLimit({ w
 // Per machine; each account also has its own wrong-password rule (login-guard.service.ts).
 const loginLimit = limiter(securityConfig.loginRateLimitMax, true);
 const otpLimit = limiter(20);
+// Per machine; each email also has its own limit (password-reset-guard.service.ts).
+const resetLimit = limiter(securityConfig.resetRateLimitMax);
 router.use((_request, response, next) => { response.setHeader("Cache-Control", "no-store"); next(); });
 router.use(requireCsrfProtection);
 router.post("/login", loginLimit, validateBody(userLoginSchema), loginUser);
@@ -23,10 +25,10 @@ const registrationEnabled: RequestHandler = (_request, response, next) => {
 router.post("/register", registrationEnabled, otpLimit, validateBody(userRegisterSchema), userOtpAction("register", "start"));
 router.post("/register/verify-otp", registrationEnabled, otpLimit, validateBody(userVerifySchema), userOtpAction("register", "verify"));
 router.post("/register/resend-otp", registrationEnabled, otpLimit, validateBody(userEmailOnlySchema), userOtpAction("register", "resend"));
-router.post("/forgot-password", otpLimit, validateBody(userEmailOnlySchema), userOtpAction("reset", "start"));
-router.post("/forgot-password/verify-otp", otpLimit, validateBody(userVerifySchema), userOtpAction("reset", "verify"));
-router.post("/forgot-password/resend-otp", otpLimit, validateBody(userEmailOnlySchema), userOtpAction("reset", "resend"));
-router.post("/forgot-password/reset", otpLimit, validateBody(userResetSchema), userOtpAction("reset", "reset"));
+router.post("/forgot-password", resetLimit, validateBody(userEmailOnlySchema), userOtpAction("reset", "start"));
+router.post("/forgot-password/verify-otp", resetLimit, validateBody(userVerifySchema), userOtpAction("reset", "verify"));
+router.post("/forgot-password/resend-otp", resetLimit, validateBody(userEmailOnlySchema), userOtpAction("reset", "resend"));
+router.post("/forgot-password/reset", resetLimit, validateBody(userResetSchema), userOtpAction("reset", "reset"));
 router.post("/refresh", limiter(securityConfig.refreshRateLimitMax), refreshUser);
 router.post("/logout", limiter(60), logoutUser);
 router.get("/me", limiter(securityConfig.authenticatedRateLimitMax), currentUser);

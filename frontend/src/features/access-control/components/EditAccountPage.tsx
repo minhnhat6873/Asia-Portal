@@ -2,20 +2,21 @@
 
 import { useRef, useState, type FocusEvent } from "react";
 import Link from "next/link";
-import { ArrowLeft, Check, Eye, EyeOff, KeyRound, LockKeyhole, LockKeyholeOpen, ShieldCheck, UserRound } from "lucide-react";
+import { ArrowLeft, Check, Eye, EyeOff, KeyRound, LockKeyhole, LockKeyholeOpen, ShieldCheck, Smartphone, UserRound } from "lucide-react";
 import type { Role, User } from "../types";
 import { checkAccountContacts, resetAccountPassword, updateAccount } from "@/services/access-control.service";
 import { ApiError } from "@/services/api";
 import { PASSWORD_MAX_LENGTH, PASSWORD_REQUIREMENTS } from "@/lib/password-validation";
 import { MANAGER_NEEDS_GROUP, normalizeAccountPhone, validateAccountIdentity, validateAccountPassword, validateUsername, type CreateAccountFormErrors } from "../create-account.validation";
 import { deriveInitials } from "@/lib/adminSession";
+import { AccountMfaPanel } from "./AccountMfaPanel";
 import { useUnsavedChanges } from "@/lib/useUnsavedChanges";
 import { navigateWithUnsavedChangesGuard } from "@/lib/unsavedChangesNavigation";
 import UnsavedChangesDialog from "@/components/ui/UnsavedChangesDialog";
 import { AccountActionDialog } from "./AccountActionDialog";
 import { describeLock, isEmployeeLock } from "../account-lock";
 
-type Tab = "info" | "permissions" | "password";
+type Tab = "info" | "permissions" | "password" | "mfa";
 const INPUT = "mt-1.5 min-h-11 w-full rounded-xl border bg-white px-3 py-2.5 text-sm font-normal text-slate-800 outline-none disabled:bg-slate-50 disabled:text-slate-500";
 const PRIMARY = "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-emerald-700 px-5 py-2.5 text-sm font-bold text-white hover:bg-emerald-800 disabled:opacity-50";
 
@@ -214,9 +215,10 @@ export function EditAccountPage({ user, roles, isRootAdmin, currentUserId, onBac
     </div>
     <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
       <div role="tablist" aria-label="Chỉnh sửa tài khoản" className="flex border-b border-slate-200 bg-slate-50/60">
-        {([{ id: "info", label: "Thông tin tài khoản", Icon: UserRound }, { id: "permissions", label: "Phân quyền", Icon: ShieldCheck }, { id: "password", label: "Mật khẩu", Icon: LockKeyhole }] as const)
+        {([{ id: "info", label: "Thông tin tài khoản", Icon: UserRound }, { id: "permissions", label: "Phân quyền", Icon: ShieldCheck }, { id: "password", label: "Mật khẩu", Icon: LockKeyhole }, { id: "mfa", label: "Xác thực 2 bước", Icon: Smartphone }] as const)
           // Permission groups apply to managers only, and only Admin gốc assigns them.
-          .filter(({ id }) => id !== "permissions" || (isRootAdmin && profile.role === "manager")).map(({ id, label, Icon }) => <button key={id} type="button" role="tab" aria-selected={tab === id} aria-controls={`account-panel-${id}`} id={`account-tab-${id}`} onClick={() => { setTab(id); setError(""); setMessage(""); }} className={`flex min-h-14 flex-1 items-center justify-center gap-2 border-b-2 px-2 text-xs font-semibold sm:px-4 sm:text-sm ${tab === id ? "border-emerald-600 text-emerald-700" : "border-transparent text-slate-500 hover:bg-slate-100"}`}><Icon size={18} className="shrink-0" />{label}</button>)}
+          // Two-step sign-in: Admin gốc, for admin-portal accounts other than their own (server checks too).
+          .filter(({ id }) => (id !== "permissions" || (isRootAdmin && profile.role === "manager")) && (id !== "mfa" || (isRootAdmin && !isSelf && (user.accountRole !== "user" || Boolean(user.mfaEnabled))))).map(({ id, label, Icon }) => <button key={id} type="button" role="tab" aria-selected={tab === id} aria-controls={`account-panel-${id}`} id={`account-tab-${id}`} onClick={() => { setTab(id); setError(""); setMessage(""); }} className={`flex min-h-14 flex-1 items-center justify-center gap-2 border-b-2 px-2 text-xs font-semibold sm:px-4 sm:text-sm ${tab === id ? "border-emerald-600 text-emerald-700" : "border-transparent text-slate-500 hover:bg-slate-100"}`}><Icon size={18} className="shrink-0" />{label}</button>)}
       </div>
       <div role="tabpanel" id={`account-panel-${tab}`} aria-labelledby={`account-tab-${tab}`} className="space-y-5 p-4 sm:p-6">
         {error && <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700">{error}</p>}
@@ -239,8 +241,9 @@ export function EditAccountPage({ user, roles, isRootAdmin, currentUserId, onBac
             <label className="flex items-start gap-3 text-sm text-slate-700"><input type="checkbox" checked={notifyUser} onChange={(e) => setNotifyUser(e.target.checked)} className="mt-0.5 h-4 w-4 accent-emerald-700" /><span>Gửi email thông báo cho người dùng<span className="mt-1 block text-xs text-slate-500">Thông báo việc đặt lại mật khẩu; không gửi mật khẩu qua email.</span></span></label>
           </div>)}
         </fieldset>
+          {tab === "mfa" && <AccountMfaPanel user={user} onDone={onSaved} />}
       </div>
-      <div className="flex flex-wrap justify-end gap-3 border-t border-slate-100 bg-slate-50/40 px-4 py-4 sm:px-6"><button type="button" disabled={saving} onClick={() => navigateWithUnsavedChangesGuard(onBack)} className="min-h-11 rounded-xl border border-slate-200 bg-white px-5 text-sm font-semibold text-slate-600">Hủy</button>{tab === "password" ? !isSelf && <button type="button" disabled={saving} onClick={() => { void savePassword(); }} className={PRIMARY}><KeyRound size={18} />{saving ? "Đang cập nhật..." : "Cập nhật mật khẩu"}</button> : <button type="button" disabled={saving} onClick={requestSaveProfile} className={PRIMARY}><Check size={18} />{saving ? "Đang lưu..." : "Lưu thay đổi"}</button>}</div>
+      <div className="flex flex-wrap justify-end gap-3 border-t border-slate-100 bg-slate-50/40 px-4 py-4 sm:px-6"><button type="button" disabled={saving} onClick={() => navigateWithUnsavedChangesGuard(onBack)} className="min-h-11 rounded-xl border border-slate-200 bg-white px-5 text-sm font-semibold text-slate-600">Hủy</button>{tab === "mfa" ? null : tab === "password" ? !isSelf && <button type="button" disabled={saving} onClick={() => { void savePassword(); }} className={PRIMARY}><KeyRound size={18} />{saving ? "Đang cập nhật..." : "Cập nhật mật khẩu"}</button> : <button type="button" disabled={saving} onClick={requestSaveProfile} className={PRIMARY}><Check size={18} />{saving ? "Đang lưu..." : "Lưu thay đổi"}</button>}</div>
     </div>
   </div>;
 }

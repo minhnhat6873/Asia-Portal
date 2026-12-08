@@ -20,7 +20,9 @@ export const allowedCorsOrigins = (configuredOrigins
 export const securityConfig = {
   rateLimitWindowMs: parsePositiveInteger(process.env.RATE_LIMIT_WINDOW_MS, 15 * 60 * 1000),
   rateLimitMax: parsePositiveInteger(process.env.RATE_LIMIT_MAX, 300),
-  authRateLimitMax: parsePositiveInteger(process.env.AUTH_RATE_LIMIT_MAX, 5),
+  // "Quên mật khẩu" requests per machine (all steps, all emails). Each email has its own stricter
+  // rule (services/user/password-reset-guard.service.ts); this one stops one machine trying many emails.
+  resetRateLimitMax: parsePositiveInteger(process.env.RESET_RATE_LIMIT_MAX, 30),
   // Wrong passwords per machine (all usernames). Each account has its own stricter rule
   // (services/admin/login-guard.service.ts); this one stops one machine trying many usernames.
   loginRateLimitMax: parsePositiveInteger(process.env.LOGIN_RATE_LIMIT_MAX, 30),

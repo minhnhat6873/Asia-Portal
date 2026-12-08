@@ -18,7 +18,8 @@ import { permissionGroupRepository } from "../src/repositories/admin/permission-
 import { requireAdminAuth } from "../src/middlewares/auth.middleware";
 import { requireCsrfProtection } from "../src/middlewares/csrf.middleware";
 import { allowedCorsOrigins } from "../src/config/security.config";
-import { login, logout, refreshLogin, getCurrentAccount } from "../src/controllers/admin/auth.controller";
+import { login, logout, refreshLogin, getCurrentAccount, verifyMfaLogin } from "../src/controllers/admin/auth.controller";
+import { currentCode, useMemoryMfa } from "./helpers/admin-mfa-memory";
 import { globalErrorHandler } from "../src/middlewares/error.middleware";
 import { AUTH_COOKIE_NAME, AUTH_REFRESH_COOKIE_NAME } from "../src/config/auth.config";
 import type { AuthSession } from "../src/interfaces/auth-session.interface";
@@ -32,13 +33,15 @@ const account = { _id: id, name: "Test", email: "test@asiafnb.com", role: "admin
 const sessions = new Map<string, AuthSession>();
 let server: Server, url: string;
 const previousSecret = process.env.JWT_SECRET;
+const previousOtpSecret = process.env.OTP_SECRET;
 
 beforeAll(async () => {
   process.env.JWT_SECRET = "auth-sessions-test-only-secret";
+  process.env.OTP_SECRET = "auth-sessions-otp-test-only-secret";
   account.password = await bcrypt.hash(password, 4);
   const app = express();
   app.use(express.json(), cookieParser(), requireCsrfProtection);
-  app.post("/login", login); app.post("/refresh", refreshLogin); app.post("/logout", logout);
+  app.post("/login", login); app.post("/mfa/verify", verifyMfaLogin); app.post("/refresh", refreshLogin); app.post("/logout", logout);
   app.get("/me", requireAdminAuth, getCurrentAccount);
   app.post("/protected", requireAdminAuth, (_req, res) => res.json({ success: true }));
   app.use(globalErrorHandler);
@@ -48,6 +51,8 @@ beforeAll(async () => {
 });
 beforeEach(() => {
   account.authVersion = 0; account.status = "active"; sessions.clear();
+  useMemoryMfa();
+  jest.spyOn(adminAccountRepository, "clearLoginGuard").mockResolvedValue(account as never);
   jest.spyOn(adminAccountRepository, "findByUsernameWithPassword").mockResolvedValue(account as never);
   jest.spyOn(adminAccountRepository, "findActiveById").mockImplementation(() => Promise.resolve(account.status === "active" ? account : null) as never);
   jest.spyOn(permissionGroupRepository, "findActiveByIds").mockResolvedValue([]);
@@ -69,6 +74,7 @@ afterEach(() => jest.restoreAllMocks());
 afterAll(async () => {
   await new Promise<void>((resolve, reject) => server.close((error) => error ? reject(error) : resolve()));
   if (previousSecret === undefined) delete process.env.JWT_SECRET; else process.env.JWT_SECRET = previousSecret;
+  if (previousOtpSecret === undefined) delete process.env.OTP_SECRET; else process.env.OTP_SECRET = previousOtpSecret;
 });
 
 const call = (path: string, method = "GET", cookie = "", body?: object, headers: Record<string, string> = {}) => fetch(`${url}${path}`, {
@@ -253,7 +259,12 @@ it("enforces absolute session expiry independently of TTL cleanup and checks acc
   expect((await call("/me", "GET", accessCookie(active.token))).status).toBe(401);
 });
 it.each([true, false])("sets correct persistent/session cookies when rememberMe=%s and rotates both cookies", async (rememberMe) => {
-  const response = await call("/login", "POST", "", { username: account.email, password, rememberMe });
+  // Password first (no cookies yet), then the authenticator code.
+  const step1 = await call("/login", "POST", "", { username: account.email, password, rememberMe });
+  expect(step1.status).toBe(200);
+  expect(step1.headers.getSetCookie()).toEqual([]);
+  const challenge = (await step1.json()).data;
+  const response = await call("/mfa/verify", "POST", "", { challengeToken: challenge.challengeToken, code: currentCode(challenge.setup.secret) });
   expect(response.status).toBe(200);
   const cookies = response.headers.getSetCookie(); expect(cookies).toHaveLength(2);
   for (const cookie of cookies) {

@@ -48,11 +48,11 @@ function ForgotPasswordScreen() {
     try {
       const result = await requestPasswordResetOtp(normalizedEmail);
       showToast(
-        "Mã xác thực đã được gửi",
-        "Vui lòng kiểm tra email để tiếp tục khôi phục mật khẩu.",
+        "Đã tiếp nhận yêu cầu",
+        "Nếu email này có tài khoản phù hợp, bạn sẽ nhận được mã khôi phục mật khẩu.",
         "success",
       );
-      recovery.start(result.email, "reset", result.expiresInSeconds);
+      recovery.start(result.email, "reset", result.expiresInSeconds, result.resendAfterSeconds);
       router.push("/admin/otp");
     } catch (requestError) {
       const message =

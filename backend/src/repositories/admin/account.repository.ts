@@ -8,8 +8,19 @@ import type {
   UpdateAdminAccountInput,
 } from "../../interfaces/account.interface";
 import AccountModel from "../../models/account.model";
+import { LOGIN_FAILS_PER_ROUND, LOGIN_GUARD_RESET_MS, LOGIN_WAIT_MINUTES } from "../../config/login-guard.config";
 import type { ClientSession } from "mongoose";
 import { accountPhonePattern, normalizeAccountPhone } from "../../utils/account/normalizeContact";
+
+type LoginSnapshot = { password?: string; authVersion?: number };
+function loginUpdateFilter(id: unknown, at: Date, snapshot?: LoginSnapshot) {
+  return {
+    _id: id, status: "active", isDeleted: { $ne: true },
+    $or: [{ "loginGuard.waitUntil": null }, { "loginGuard.waitUntil": { $lte: at } }],
+    ...(snapshot?.password === undefined ? {} : { password: snapshot.password }),
+    ...(snapshot ? { $expr: { $eq: [{ $ifNull: ["$authVersion", 0] }, snapshot.authVersion ?? 0] } } : {}),
+  };
+}
 
 export const adminAccountRepository = {
   findForSessions(id: string) {
@@ -47,48 +58,51 @@ export const adminAccountRepository = {
   },
 
   // ---- wrong passwords (see services/admin/login-guard.service.ts) ----
-  /** Starts over when the last wrong password is older than `before`. */
-  resetStaleLoginGuard(id: unknown, before: Date) {
-    return AccountModel.updateOne(
-      { _id: id, "loginGuard.lastFailedAt": { $lt: before } },
-      { $set: { loginGuard: { count: 0, level: 0, waitUntil: null } } },
-      { timestamps: false },
-    );
-  },
-  addLoginFailure(id: unknown, at: Date) {
+  addLoginFailure(id: unknown, at: Date, snapshot?: LoginSnapshot) {
+    const full = { $gte: ["$loginGuard.count", LOGIN_FAILS_PER_ROUND] };
+    const lock = { $and: [full, { $gte: ["$loginGuard.level", LOGIN_WAIT_MINUTES.length] }] };
     return AccountModel.findOneAndUpdate(
-      { _id: id },
-      // Successful login and password resets leave loginGuard null. Initialize and
-      // increment in one atomic update, including concurrent first failures.
-      [{ $set: { loginGuard: { $mergeObjects: [
-        { count: 0, level: 0, waitUntil: null },
-        { $ifNull: ["$loginGuard", {}] },
-        { count: { $add: [{ $ifNull: ["$loginGuard.count", 0] }, 1] }, lastFailedAt: at },
-      ] } } }],
+      loginUpdateFilter(id, at, snapshot),
+      // Reset, increment, close the round and start its wait/lock in ONE write.
+      // The filter is rechecked by MongoDB when concurrent updates contend.
+      [
+        { $set: { loginGuard: { $mergeObjects: [
+          { count: 0, level: 0, waitUntil: null },
+          { $cond: [
+            { $lt: [{ $ifNull: ["$loginGuard.lastFailedAt", at] }, new Date(at.getTime() - LOGIN_GUARD_RESET_MS)] },
+            {}, { $ifNull: ["$loginGuard", {}] },
+          ] },
+        ] } } },
+        { $set: { "loginGuard.count": { $add: ["$loginGuard.count", 1] }, "loginGuard.lastFailedAt": at } },
+        { $set: {
+          status: { $cond: [lock, "inactive", "$status"] },
+          lock: { $cond: [lock, { kind: "login-failed", at }, "$lock"] },
+          authVersion: { $cond: [lock, { $add: [{ $ifNull: ["$authVersion", 0] }, 1] }, "$authVersion"] },
+          loginGuard: { $cond: [lock, null, { $cond: [full, {
+            count: 0, level: { $add: ["$loginGuard.level", 1] }, lastFailedAt: at,
+            waitUntil: { $add: [at, { $cond: [
+              { $eq: ["$loginGuard.level", 0] }, LOGIN_WAIT_MINUTES[0] * 60_000, LOGIN_WAIT_MINUTES[1] * 60_000,
+            ] }] },
+          }, "$loginGuard"] }] },
+        } },
+      ],
       { returnDocument: "after", timestamps: false, updatePipeline: true },
     ).select("+loginGuard").lean();
   },
-  /** Closes a full round of wrong passwords; only one of several parallel requests wins. */
-  closeLoginRound(id: unknown, perRound: number) {
-    return AccountModel.findOneAndUpdate(
-      { _id: id, "loginGuard.count": { $gte: perRound } },
-      { $set: { "loginGuard.count": 0 }, $inc: { "loginGuard.level": 1 } },
-      { returnDocument: "after", timestamps: false },
-    ).select("+loginGuard").lean();
-  },
-  setLoginWait(id: unknown, until: Date) {
-    return AccountModel.updateOne({ _id: id }, { $set: { "loginGuard.waitUntil": until } }, { timestamps: false });
-  },
-  /** Third round: lock like the lock button, ending every session. */
-  lockForLoginFailures(id: unknown, at: Date) {
+  /** Too many wrong authenticator codes: locked like wrong passwords (same unlock paths), with its own reason. */
+  lockForMfaFailures(id: unknown, at: Date) {
     return AccountModel.findOneAndUpdate(
       { _id: id, status: "active", isDeleted: { $ne: true } },
-      { $set: { status: "inactive", lock: { kind: "login-failed", at }, loginGuard: null }, $inc: { authVersion: 1 } },
+      { $set: { status: "inactive", lock: { kind: "login-failed", note: "Nhập sai mã xác thực 2 bước quá nhiều lần", at }, loginGuard: null }, $inc: { authVersion: 1 } },
       { returnDocument: "after" },
     ).lean();
   },
-  clearLoginGuard(id: unknown) {
-    return AccountModel.updateOne({ _id: id }, { $set: { loginGuard: null } }, { timestamps: false });
+  findLoginGuard(id: unknown) {
+    return AccountModel.findById(id).select("+loginGuard").lean();
+  },
+  clearLoginGuard(id: unknown, at = new Date(), snapshot?: LoginSnapshot) {
+    return AccountModel.findOneAndUpdate(loginUpdateFilter(id, at, snapshot), { $set: { loginGuard: null } },
+      { returnDocument: "after", timestamps: false }).select("+loginGuard").lean();
   },
   /**
    * An Admin gốc who sets a new password through "Quên mật khẩu" lifts a lock caused by wrong

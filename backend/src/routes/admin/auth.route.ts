@@ -16,6 +16,11 @@ import {
   resendPasswordResetOtp,
   resetPasswordWithOtp,
   verifyPasswordResetOtp,
+  verifyMfaLogin,
+  getMfaStatus,
+  startMfaPhoneChange,
+  confirmMfaPhoneChange,
+  regenerateMfaRecoveryCodes,
 } from "../../controllers/admin/auth.controller";
 import { requireAdminAuth } from "../../middlewares/auth.middleware";
 import { validateBody, validateQuery } from "../../middlewares/validate.middleware";
@@ -33,6 +38,9 @@ import {
   requestPasswordResetOtpSchema,
   resetPasswordWithOtpSchema,
   verifyPasswordResetOtpSchema,
+  mfaVerifySchema,
+  mfaOwnerCheckSchema,
+  mfaPhoneConfirmSchema,
 } from "../../validates/admin/auth.validate";
 
 const router = Router();
@@ -50,9 +58,10 @@ const loginLimiter = rateLimit({
   },
 });
 
-const registerLimiter = rateLimit({
+// Per machine; each email also has its own limit (password-reset-guard.service.ts).
+const resetLimiter = rateLimit({
   windowMs: securityConfig.rateLimitWindowMs,
-  limit: securityConfig.authRateLimitMax,
+  limit: securityConfig.resetRateLimitMax,
   standardHeaders: "draft-8",
   legacyHeaders: false,
   message: {
@@ -84,11 +93,22 @@ const sessionLimiter = rateLimit({
   },
 });
 
+// Per machine; each sign-in also allows only a few wrong codes (admin-mfa.service.ts).
+const mfaLoginLimiter = rateLimit({
+  windowMs: securityConfig.rateLimitWindowMs,
+  limit: securityConfig.loginRateLimitMax,
+  standardHeaders: "draft-8",
+  legacyHeaders: false,
+  skipSuccessfulRequests: true,
+  message: { success: false, message: "Nhập mã xác thực quá nhiều lần, vui lòng thử lại sau 15 phút" },
+});
+
 router.post("/login", loginLimiter, validateBody(loginSchema), login);
-router.post("/forgot-password", registerLimiter, validateBody(requestPasswordResetOtpSchema), requestPasswordResetOtp);
-router.post("/forgot-password/verify-otp", registerLimiter, validateBody(verifyPasswordResetOtpSchema), verifyPasswordResetOtp);
-router.post("/forgot-password/reset", registerLimiter, validateBody(resetPasswordWithOtpSchema), resetPasswordWithOtp);
-router.post("/forgot-password/resend-otp", registerLimiter, validateBody(requestPasswordResetOtpSchema), resendPasswordResetOtp);
+router.post("/mfa/verify", mfaLoginLimiter, validateBody(mfaVerifySchema), verifyMfaLogin);
+router.post("/forgot-password", resetLimiter, validateBody(requestPasswordResetOtpSchema), requestPasswordResetOtp);
+router.post("/forgot-password/verify-otp", resetLimiter, validateBody(verifyPasswordResetOtpSchema), verifyPasswordResetOtp);
+router.post("/forgot-password/reset", resetLimiter, validateBody(resetPasswordWithOtpSchema), resetPasswordWithOtp);
+router.post("/forgot-password/resend-otp", resetLimiter, validateBody(requestPasswordResetOtpSchema), resendPasswordResetOtp);
 
 router.post("/refresh", refreshLimiter, refreshLogin);
 router.post("/logout", logout);
@@ -122,6 +142,16 @@ const emailOtpVerifyLimiter = rateLimit({
 router.post("/email/request-otp", requireAdminAuth, emailOtpSendLimiter, validateBody(requestEmailChangeOtpSchema), requestEmailChangeOtp);
 router.post("/email/resend-otp", requireAdminAuth, emailOtpSendLimiter, validateBody(resendEmailChangeOtpSchema), resendEmailChangeOtp);
 router.patch("/email", requireAdminAuth, emailOtpVerifyLimiter, validateBody(changeEmailSchema), changeEmail);
+const mfaManageLimiter = rateLimit({
+  windowMs: securityConfig.rateLimitWindowMs, limit: 20,
+  standardHeaders: "draft-8", legacyHeaders: false,
+  keyGenerator: (request) => `mfa-manage:${request.admin!.id}`,
+  message: { success: false, message: "Bạn đã thử quá nhiều lần. Vui lòng thử lại sau." },
+});
+router.get("/mfa", requireAdminAuth, sessionLimiter, getMfaStatus);
+router.post("/mfa/change-phone", requireAdminAuth, mfaManageLimiter, validateBody(mfaOwnerCheckSchema), startMfaPhoneChange);
+router.post("/mfa/change-phone/confirm", requireAdminAuth, mfaManageLimiter, validateBody(mfaPhoneConfirmSchema), confirmMfaPhoneChange);
+router.post("/mfa/recovery-codes", requireAdminAuth, mfaManageLimiter, validateBody(mfaOwnerCheckSchema), regenerateMfaRecoveryCodes);
 router.get("/me", requireAdminAuth, sessionLimiter, getCurrentAccount);
 router.get("/sessions", requireAdminAuth, sessionLimiter, validateQuery(listSessionsQuerySchema), listSessions);
 router.delete("/sessions", requireAdminAuth, sessionLimiter, validateQuery(revokeSessionsQuerySchema), revokeSessions);

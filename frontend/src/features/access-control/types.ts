@@ -44,6 +44,8 @@ export interface User {
   phone: string;
   roleIds: string[];
   accountRole: 'admin' | 'manager' | 'user';
+  /** Admin gốc's list only: a phone is linked for two-step sign-in. */
+  mfaEnabled?: boolean;
   status: 'active' | 'suspended' | 'pending' | 'rejected';
   avatar?: string;
   notes?: string;

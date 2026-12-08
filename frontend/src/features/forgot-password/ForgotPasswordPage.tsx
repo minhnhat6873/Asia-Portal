@@ -42,8 +42,8 @@ export default function ForgotPasswordPage() {
           setBusy(true);
           try {
             const result = await userAuthService.forgot(values.email.trim().toLowerCase());
-            recovery.start(result.email, "reset", result.expiresInSeconds);
-            showToast("Đã gửi yêu cầu", "Nếu thông tin hợp lệ, mã xác thực sẽ được gửi đến email của bạn.", "success");
+            recovery.start(result.email, "reset", result.expiresInSeconds, result.resendAfterSeconds);
+            showToast("Đã tiếp nhận yêu cầu", "Nếu email này có tài khoản phù hợp, bạn sẽ nhận được mã khôi phục mật khẩu.", "success");
             router.push("/otp");
           } catch (error) {
             const serverErrors = error instanceof ApiError ? fieldErrorsFromApi(error.fieldErrors) : {};

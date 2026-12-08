@@ -1,5 +1,6 @@
 import { adminAccountRepository } from "../../repositories/admin/account.repository";
 import { AppError } from "../../utils/errors/AppError";
+import { LOGIN_FAILS_PER_ROUND, LOGIN_WAIT_MINUTES } from "../../config/login-guard.config";
 
 /**
  * Wrong passwords, per account (both portals):
@@ -8,19 +9,12 @@ import { AppError } from "../../utils/errors/AppError";
  *   account by setting a new password through "Quên mật khẩu" (nobody else could unlock it).
  *   A correct password, or 24 hours without a wrong one, starts over.
  */
-export const LOGIN_FAILS_PER_ROUND = 5;
-export const LOGIN_WAIT_MINUTES = [10, 30] as const;
-export const LOGIN_GUARD_RESET_MS = 24 * 60 * 60_000;
-
-/**
- * TẠM ĐỂ TEST: LOGIN_TEST_LOCK_ON_FIRST_FAIL=true in backend/.env locks an account on its first
- * wrong password, to try the lock and unlock quickly. Never set it on the server.
- */
-export const lockOnFirstFailForTesting = () => process.env.LOGIN_TEST_LOCK_ON_FIRST_FAIL?.trim().toLowerCase() === "true";
+export { LOGIN_FAILS_PER_ROUND, LOGIN_WAIT_MINUTES, LOGIN_GUARD_RESET_MS } from "../../config/login-guard.config";
 
 export const INVALID_LOGIN ="Tên đăng nhập hoặc mật khẩu không chính xác.";
-export const LOCKED_BY_FAILURES = "Tài khoản đã bị khóa do nhập sai mật khẩu quá nhiều lần. Vui lòng liên hệ quản trị viên để mở khóa.";
-export const ADMIN_LOCKED_BY_FAILURES = "Tài khoản đã bị khóa do nhập sai mật khẩu quá nhiều lần. Bấm \"Quên mật khẩu\" để đặt mật khẩu mới và mở khóa.";
+// Also shown when the lock came from wrong authenticator codes (admin-mfa.service.ts).
+export const LOCKED_BY_FAILURES = "Tài khoản đã bị khóa do nhập sai mật khẩu hoặc mã xác thực quá nhiều lần. Vui lòng liên hệ quản trị viên để mở khóa.";
+export const ADMIN_LOCKED_BY_FAILURES = "Tài khoản đã bị khóa do nhập sai mật khẩu hoặc mã xác thực quá nhiều lần. Bấm \"Quên mật khẩu\" để đặt mật khẩu mới và mở khóa.";
 
 export const invalidLogin = () => new AppError(401, INVALID_LOGIN);
 export const lockedByFailures = (role?: string) => new AppError(403, role === "admin" ? ADMIN_LOCKED_BY_FAILURES : LOCKED_BY_FAILURES);
@@ -29,7 +23,7 @@ export function waitError(until: Date, now = new Date()): AppError {
   return new AppError(429, `Bạn đã nhập sai mật khẩu nhiều lần. Vui lòng thử lại sau ${minutes} phút.`);
 }
 
-type GuardedAccount = { _id: unknown; role?: string; status: string; lock?: { kind: string } | null; loginGuard?: { waitUntil?: Date | null } | null };
+type GuardedAccount = { _id: unknown; password?: string; authVersion?: number; role?: string; status: string; lock?: { kind: string } | null; loginGuard?: { waitUntil?: Date | null } | null };
 
 export const loginGuardService = {
   /** Before checking the password: a locked or waiting account is refused without trying it. */
@@ -43,35 +37,30 @@ export const loginGuardService = {
   async recordFailure(account: GuardedAccount, now = new Date()): Promise<never> {
     // Only active accounts count: a locked or pending one keeps its own state.
     if (account.status !== "active") throw invalidLogin();
-    if (lockOnFirstFailForTesting()) {
-      await adminAccountRepository.lockForLoginFailures(account._id, now);
-      throw lockedByFailures(account.role);
-    }
-    await adminAccountRepository.resetStaleLoginGuard(account._id, new Date(now.getTime() - LOGIN_GUARD_RESET_MS));
-    const after = await adminAccountRepository.addLoginFailure(account._id, now);
-    const count = after?.loginGuard?.count ?? 0;
-    const level = after?.loginGuard?.level ?? 0;
-    if (count < LOGIN_FAILS_PER_ROUND) {
-      // Last round: warn before the lock. Earlier rounds stay quiet (no hint that the username exists).
-      if (level >= LOGIN_WAIT_MINUTES.length) {
-        throw new AppError(401, `${INVALID_LOGIN} Còn ${LOGIN_FAILS_PER_ROUND - count} lần thử trước khi tài khoản bị khóa.`);
-      }
+    const after = await adminAccountRepository.addLoginFailure(account._id, now, account);
+    if (!after) {
+      const current = await adminAccountRepository.findLoginGuard(account._id);
+      if (current) loginGuardService.assertMayTry(current, now);
       throw invalidLogin();
     }
-    const closed = await adminAccountRepository.closeLoginRound(account._id, LOGIN_FAILS_PER_ROUND);
-    if (!closed) throw invalidLogin(); // A parallel request closed this round.
-    const round = closed.loginGuard?.level ?? 1;
-    if (round > LOGIN_WAIT_MINUTES.length) {
-      await adminAccountRepository.lockForLoginFailures(account._id, now);
-      throw lockedByFailures(account.role);
+    loginGuardService.assertMayTry(after, now);
+    const count = after.loginGuard?.count ?? 0;
+    const level = after.loginGuard?.level ?? 0;
+    // Last round: warn before the lock. Earlier rounds keep the generic message.
+    if (level >= LOGIN_WAIT_MINUTES.length) {
+      throw new AppError(401, `${INVALID_LOGIN} Còn ${LOGIN_FAILS_PER_ROUND - count} lần thử trước khi tài khoản bị khóa.`);
     }
-    const until = new Date(now.getTime() + LOGIN_WAIT_MINUTES[round - 1]! * 60_000);
-    await adminAccountRepository.setLoginWait(account._id, until);
-    throw waitError(until, now);
+    throw invalidLogin();
   },
 
   /** Correct password: start over. */
   async clear(account: GuardedAccount & { loginGuard?: { count?: number; level?: number; waitUntil?: Date | null } | null }): Promise<void> {
-    if (account.loginGuard) await adminAccountRepository.clearLoginGuard(account._id);
+    const now = new Date();
+    const saved = await adminAccountRepository.clearLoginGuard(account._id, now, account);
+    if (!saved) {
+      const current = await adminAccountRepository.findLoginGuard(account._id);
+      if (current) loginGuardService.assertMayTry(current, now);
+      throw invalidLogin();
+    }
   },
 };

@@ -4,7 +4,7 @@ Cập nhật lần cuối: 2026-10-09. File nguồn đã đọc: `backend/index.
 
 ## Dạng trả về
 
-OTP quên mật khẩu giữ contract email/code và message hiện tại. Nhập sai đến ngưỡng 5 trả 429; yêu cầu mới/gửi lại trong cooldown trả 429, generation bị thay thế khi xử lý trả 400/409. `verify-otp` chỉ kiểm tra, không tiêu thụ mã; `forgot-password/reset` tiêu thụ và đổi mật khẩu trong một transaction. OTP dùng lại/hết hạn/thay thế không được cập nhật password; lỗi ghi account rollback tiêu thụ mã. Không trả requestId nội bộ, OTP hoặc hash trong response.
+OTP quên mật khẩu: `forgot-password` và `resend-otp` trả 200 với `email`, `expiresInSeconds`, `resendAfterSeconds` (thời gian thật của mã hiện tại, giống nhau dù email có tài khoản hay không) hoặc 429 khi email đã dùng hết 5 mã trong 2 giờ. Nhập mã: sai trả 400 "còn N lần thử", mã hết hạn hoặc đã bị hủy (sai 5 lần) trả 410; các lỗi khác vẫn gộp thành 400 chung. `verify-otp` chỉ kiểm tra, không tiêu thụ mã; `forgot-password/reset` tiêu thụ và đổi mật khẩu trong một transaction. Không trả requestId nội bộ, OTP hoặc hash trong response. Quy tắc đầy đủ: [auth-and-permissions.md](auth-and-permissions.md).
 
 API phiên `/admin/auth/sessions` trả `{ account: { id, name, email }, items, pagination: { page, limit, total, totalPages } }` trong data. Mỗi item chỉ có `id` (ID bản ghi), `isCurrent`, `browser`, `operatingSystem`, `ipAddress`, `lastIpAddress`, `createdAt`, `lastSeenAt`, `expiresAt`, `persistent`; metadata cũ có thể null/Chưa xác định. Không trả sessionId JWT, token/hash, nonce hoặc authVersion. DELETE một/nhiều phiên trả `{ signedOut: boolean }`; true nghĩa là thu hồi phiên người gọi, clear cookie và frontend về đăng nhập. Response no-store. Manager chỉ được dùng accountId của chính mình; Admin gốc được chọn tài khoản khác.
 
@@ -74,7 +74,7 @@ Mọi endpoint meeting cần đăng nhập cổng người dùng (`requireUserAu
 
 Payload tài khoản xác thực từ login/refresh và GET `/admin/auth/me` gồm `id`, `name`, `email`, `phone` (nếu có), `status`, `role`, `permissions`. Phone/status lấy từ account hiện tại trong MongoDB, không lấy từ JWT. Response không có password hoặc phoneKey. Trang Tài khoản của tôi hiển thị họ tên, email, số điện thoại và trạng thái này; loại tài khoản dùng nhãn Admin gốc/Quản lý. Không hiển thị mã tài khoản, phòng ban hay danh sách quyền hạn.
 
-Login luôn set access asia_admin_token và refresh asia_admin_refresh_token. rememberMe=true dùng cookie bền (access 15 phút, refresh tối đa 3 ngày); false dùng session cookies với hạn phiên server tối đa 10 giờ. Refresh thay cả hai cookie, không kéo dài hạn phiên tuyệt đối. Logout thu hồi phiên server rồi clear cả hai cookie. Cookie HttpOnly, SameSite=Lax, path=/, Secure theo AUTH_COOKIE_SECURE. Auth responses no-store. Các request ghi /admin cần X-Requested-With: AsiaPortal; xem auth-and-permissions.md.
+Login luôn set access asia_admin_token và refresh asia_admin_refresh_token. rememberMe=true dùng cookie bền (access 15 phút, refresh tối đa 3 ngày); false dùng session cookies với hạn phiên server tối đa 10 giờ. Refresh thay cả hai cookie, không kéo dài hạn phiên tuyệt đối. Logout thu hồi phiên server rồi clear cả hai cookie. Cookie HttpOnly, SameSite=Lax, path=/, Secure theo AUTH_COOKIE_SECURE (bỏ trống: production tự bật). Auth responses no-store. Các request ghi /admin cần X-Requested-With: AsiaPortal; xem auth-and-permissions.md.
 
 Hợp đồng Admin Meeting (ID gốc, source/status, thống kê và OTP metadata): [admin-meetings.md](admin-meetings.md).
 
