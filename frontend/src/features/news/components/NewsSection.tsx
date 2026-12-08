@@ -14,6 +14,7 @@ interface Props {
   preview?: boolean;
 }
 
+// Palette utilities are shared with the article page through globals.css.
 const NEWS_PAGE_SIZE = 9;
 
 function SearchBox({ query, onChange }: { query: string; onChange: (value: string) => void }) {
@@ -22,18 +23,18 @@ function SearchBox({ query, onChange }: { query: string; onChange: (value: strin
       onSubmit={(event) => event.preventDefault()}
       role="search"
       aria-label="Tìm kiếm tin tức"
-      className="flex w-full min-w-0 items-center rounded-2xl bg-white p-1.5 shadow-sm ring-1 ring-[#dbe9e0] transition focus-within:ring-2 focus-within:ring-[#16894a] lg:max-w-xl"
+      className="flex w-full min-w-0 items-center rounded-2xl bg-white p-1.5 shadow-sm ring-1 ring-news-navy/15 transition focus-within:ring-2 focus-within:ring-news-green lg:max-w-xl"
     >
-      <Search size={20} aria-hidden="true" className="mx-2 shrink-0 text-[#0d7c49] sm:mx-3" />
+      <Search size={20} aria-hidden="true" className="mx-2 shrink-0 text-news-green sm:mx-3" />
       <input
         type="search"
         value={query}
         onChange={(event) => onChange(event.target.value)}
         placeholder="Bạn muốn tìm tin gì?"
         aria-label="Từ khóa tin tức"
-        className="w-full min-w-0 flex-1 bg-transparent py-2.5 text-sm text-[#16241a] outline-none placeholder:text-slate-400"
+        className="w-full min-w-0 flex-1 bg-transparent py-2.5 text-sm text-news-navy outline-none placeholder:text-slate-400"
       />
-      <button type="submit" className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-[#087a43] px-3 text-sm font-bold text-white transition-colors hover:bg-[#066838] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#087a43] sm:px-5">
+      <button type="submit" className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-news-green px-3 text-sm font-bold text-white transition-colors hover:bg-[#066838] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-news-green sm:px-5">
         Tìm kiếm <ArrowRight size={16} aria-hidden="true" className="hidden sm:block" />
       </button>
     </form>
@@ -60,7 +61,7 @@ function FeaturedEvent({ item }: { item: NewsItem }) {
         <span className={`mb-3 inline-block rounded-full px-2.5 py-1 text-xs font-semibold leading-none ${categoryBadgeClass[item.category]}`}>
           {item.category}
         </span>
-        <h3 className="mb-3 text-2xl font-black leading-tight text-[#16241a] sm:text-3xl lg:text-4xl">{item.title}</h3>
+        <h3 className="mb-3 text-2xl font-black leading-tight text-news-navy sm:text-3xl lg:text-4xl">{item.title}</h3>
         {item.isExpired && (
           <div className="mb-4">
             <MediaExpiryBadge isExpired />
@@ -87,11 +88,11 @@ const categoryIcons: Record<string, typeof LayoutGrid> = {
 };
 
 const categoryBadgeClass: Record<string, string> = {
-  "Sự kiện": "badge-event",
-  "Tin tức": "badge-news",
-  "Nhân sự": "badge-hr",
-  "Thông báo": "badge-announce",
-  "Đào Tạo": "badge-training",
+  "Sự kiện": "news-badge-event",
+  "Tin tức": "news-badge-news",
+  "Nhân sự": "news-badge-hr",
+  "Thông báo": "news-badge-announce",
+  "Đào Tạo": "news-badge-training",
 };
 
 function HomeNewsPreview({ items }: { items: NewsItem[] }) {
@@ -103,8 +104,8 @@ function HomeNewsPreview({ items }: { items: NewsItem[] }) {
   const renderSide = (item: NewsItem) => (
     <Link key={item.id} href={newsArticleHref(item.id)} className="group relative min-h-52 w-full overflow-hidden rounded-2xl text-left shadow-md transition hover:-translate-y-1 hover:shadow-lg lg:min-h-0">
       <Image src={item.image} alt={item.title} fill sizes="(min-width: 1200px) 290px, (min-width: 992px) 25vw, (min-width: 768px) 50vw, 100vw" className="object-cover transition-transform duration-500 group-hover:scale-105" />
-      <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/15 to-transparent" />
-      <span className={`absolute left-3 top-3 rounded-full px-3 py-1 text-xs font-semibold ${categoryBadgeClass[item.category] ?? "badge-news"}`}>{item.category}</span>
+      <div className="absolute inset-0 bg-gradient-to-t from-news-navy/95 via-news-navy/20 to-transparent" />
+      <span className={`absolute left-3 top-3 rounded-full px-3 py-1 text-xs font-semibold ${categoryBadgeClass[item.category] ?? "news-badge-news"}`}>{item.category}</span>
       <div className="absolute inset-x-0 bottom-0 p-4 text-white">
         <h3 className="line-clamp-2 text-base font-bold leading-snug">{item.title}</h3>
         <MediaExpiryBadge isExpired={item.isExpired} />
@@ -116,9 +117,9 @@ function HomeNewsPreview({ items }: { items: NewsItem[] }) {
     <div className="grid gap-5 lg:h-[490px] lg:grid-cols-[minmax(0,3fr)_minmax(0,1fr)] lg:items-stretch">
       <div className="group relative min-h-[360px] min-w-0 overflow-hidden rounded-2xl shadow-md lg:min-h-0">
         <Image src={featured.image} alt={featured.title} fill sizes="(min-width: 1200px) 860px, (min-width: 992px) 75vw, 100vw" className="object-cover transition-transform duration-500 group-hover:scale-105" />
-        <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/20 to-transparent" />
+        <div className="absolute inset-0 bg-gradient-to-t from-news-navy/95 via-news-navy/30 to-transparent" />
         <Link href={newsArticleHref(featured.id)} aria-label={`Xem chi tiết ${featured.title}`} className="absolute inset-0 z-10 w-full focus-visible:outline-2 focus-visible:outline-offset-[-4px] focus-visible:outline-white" />
-        <span className={`absolute left-5 top-5 rounded-full px-3 py-1.5 text-sm font-semibold ${categoryBadgeClass[featured.category] ?? "badge-news"}`}>{featured.category}</span>
+        <span className={`absolute left-5 top-5 rounded-full px-3 py-1.5 text-sm font-semibold ${categoryBadgeClass[featured.category] ?? "news-badge-news"}`}>{featured.category}</span>
         <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 p-5 text-white sm:p-7">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
             <p className="flex items-center gap-2 text-sm text-white/85"><Calendar aria-hidden="true" className="h-4 w-4" />{featured.date}</p>
@@ -126,7 +127,7 @@ function HomeNewsPreview({ items }: { items: NewsItem[] }) {
           </div>
           <h3 className="mt-2 text-xl font-bold leading-snug sm:text-2xl">{featured.title}</h3>
           <div className="mt-5 flex flex-wrap items-center justify-between gap-4">
-            <Link href={newsArticleHref(featured.id)} className="pointer-events-auto inline-flex items-center gap-2 rounded-full bg-white px-5 py-2.5 text-sm font-bold text-emerald-800 hover:bg-emerald-50">Xem chi tiết <ArrowRight aria-hidden="true" className="h-4 w-4" /></Link>
+            <Link href={newsArticleHref(featured.id)} className="pointer-events-auto inline-flex items-center gap-2 rounded-full bg-news-gold px-5 py-2.5 text-sm font-bold text-news-navy hover:bg-news-cream">Xem chi tiết <ArrowRight aria-hidden="true" className="h-4 w-4" /></Link>
             {items.length > 1 && <div className="pointer-events-auto flex items-center gap-2">
               {items.map((item, index) => <button key={item.id} type="button" onClick={() => setActiveIndex(index)} aria-label={`Xem tin ${index + 1}`} aria-pressed={index === currentIndex} className={`h-2.5 w-2.5 rounded-full ${index === currentIndex ? "bg-white" : "bg-white/40 hover:bg-white/70"}`} />)}
               <button type="button" aria-label="Tin trước" onClick={() => setActiveIndex((currentIndex + items.length - 1) % items.length)} className="ml-2 grid h-10 w-10 place-items-center rounded-full bg-white/20 hover:bg-white/30"><ChevronLeft aria-hidden="true" className="h-5 w-5" /></button>
@@ -232,16 +233,16 @@ export default function NewsSection({ preview = false }: Props) {
               className="object-cover"
               style={{ objectPosition: "60% center" }}
             />
-            <div className="absolute inset-0 bg-gradient-to-r from-black/65 via-black/25 to-transparent" />
+            <div className="absolute inset-0 bg-gradient-to-r from-news-navy/85 via-news-navy/40 to-transparent" />
             <div className="page-container relative z-10 flex h-full items-center">
               <div className="max-w-[430px]">
-                <p className="text-[10px] font-extrabold uppercase tracking-[0.28em] text-[#f5c800] sm:text-xs">
+                <p className="text-[10px] font-extrabold uppercase tracking-[0.28em] text-news-gold sm:text-xs">
                   Asia Stories
                 </p>
                 <h1 className="mt-2 text-3xl font-black leading-[1.08] tracking-[-0.035em] text-white sm:text-4xl md:text-5xl">
                   Asia Food &amp; Beverage co.ltd
                 </h1>
-                <p className="mt-3 text-xl font-black leading-tight text-[#f5c800] sm:text-2xl md:text-3xl">
+                <p className="mt-3 text-xl font-black leading-tight text-news-gold sm:text-2xl md:text-3xl">
                   Tin tức &amp; Truyền thông
                 </p>
               </div>
@@ -251,10 +252,10 @@ export default function NewsSection({ preview = false }: Props) {
       <div className="page-container">
         <div className={preview ? "mb-7 flex flex-col items-start gap-4 sm:mb-10 sm:flex-row sm:items-end sm:justify-between sm:gap-6" : "hidden"}>
           <div className="max-w-2xl">
-            <p className="mb-2 text-[10px] font-extrabold uppercase tracking-[0.28em] text-[#16894a] sm:mb-3 sm:text-xs">
+            <p className="mb-2 text-[10px] font-extrabold uppercase tracking-[0.28em] text-news-green sm:mb-3 sm:text-xs">
               Asia Stories
             </p>
-            <h2 className="text-3xl font-black leading-[1.05] tracking-[-0.035em] text-[#073d37] sm:text-4xl xl:text-5xl">
+            <h2 className="text-3xl font-black leading-[1.05] tracking-[-0.035em] text-news-navy sm:text-4xl xl:text-5xl">
               Tin tức &amp; Truyền thông
             </h2>
             <p className={preview ? "mt-3 max-w-xl text-sm font-medium leading-relaxed text-slate-500 sm:mt-4 sm:text-base xl:text-lg" : "hidden"}>
@@ -264,7 +265,7 @@ export default function NewsSection({ preview = false }: Props) {
           {preview && (
             <Link
               href="/user/news"
-              className="inline-flex shrink-0 items-center gap-2 text-sm font-bold sm:mb-1 sm:gap-3 sm:text-base text-[#0c5743] transition-colors hover:text-[#16894a] md:text-lg"
+              className="inline-flex shrink-0 items-center gap-2 text-sm font-bold sm:mb-1 sm:gap-3 sm:text-base text-news-navy underline decoration-news-gold decoration-2 underline-offset-4 transition-colors hover:text-news-green md:text-lg"
             >
               Xem tất cả <ArrowRight size={22} strokeWidth={2.5} />
             </Link>
@@ -272,14 +273,14 @@ export default function NewsSection({ preview = false }: Props) {
         </div>
         {/* News discovery menu (full page only) */}
         {!preview && (
-          <div className="mb-9 overflow-hidden rounded-3xl bg-white shadow-[0_12px_40px_-16px_rgba(7,61,55,0.18)] ring-1 ring-[#dce9e1]">
-            <div className="flex flex-col gap-5 bg-gradient-to-br from-[#edf7ef] via-[#f7faf7] to-white p-5 sm:p-6 lg:flex-row lg:items-center lg:justify-between lg:gap-8">
+          <div className="mb-9 overflow-hidden rounded-3xl bg-white shadow-[0_12px_40px_-16px_rgba(7,61,55,0.18)] ring-1 ring-news-navy/10">
+            <div className="flex flex-col gap-5 bg-gradient-to-br from-news-cream via-news-cream to-white p-5 sm:p-6 lg:flex-row lg:items-center lg:justify-between lg:gap-8">
               <div className="flex items-center gap-3.5">
-                <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#073d37] text-[#f5c800] shadow-sm">
+                <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-news-navy text-news-gold shadow-sm">
                   <Newspaper size={23} aria-hidden="true" />
                 </span>
                 <div>
-                  <h2 className="text-lg font-extrabold tracking-tight text-[#073d37] sm:text-xl">Khám phá tin tức</h2>
+                  <h2 className="text-lg font-extrabold tracking-tight text-news-navy sm:text-xl">Khám phá tin tức</h2>
                   <p className="mt-1 text-xs leading-relaxed text-slate-500 sm:text-sm">Kết nối với những câu chuyện tại Á Châu</p>
                 </div>
               </div>
@@ -303,7 +304,7 @@ export default function NewsSection({ preview = false }: Props) {
                       type="button"
                       aria-pressed={isActive}
                       onClick={() => { setActiveCategory(category); setPage(1); }}
-                      className={`flex min-h-11 min-w-0 items-center gap-2 rounded-xl px-3 py-2.5 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#087a43] sm:gap-2.5 sm:px-4 ${isActive ? "bg-[#087a43] text-white shadow-[0_4px_12px_rgba(8,122,67,0.18)]" : "bg-[#f5f7f6] text-slate-600 hover:bg-[#edf7ef] hover:text-[#087a43]"}`}
+                      className={`flex min-h-11 min-w-0 items-center gap-2 rounded-xl px-3 py-2.5 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-news-green sm:gap-2.5 sm:px-4 ${isActive ? "bg-news-green text-white shadow-[0_4px_12px_rgba(8,122,67,0.18)]" : "bg-news-cream text-slate-600 hover:bg-news-cream hover:text-news-green"}`}
                     >
                       <Icon size={17} aria-hidden="true" className="shrink-0" />
                       <span className="min-w-0 truncate">{category}</span>
@@ -318,22 +319,22 @@ export default function NewsSection({ preview = false }: Props) {
                   );
                 })}
               </div>
-              <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[#e2ebe5] pt-3">
+              <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-news-navy/10 pt-3">
                 <button
                   type="button"
                   onClick={() => { setSortOrder((current) => current === "newest" ? "oldest" : "newest"); setPage(1); }}
                   aria-pressed={sortOrder === "oldest"}
                   aria-label={`Sắp xếp theo ngày đăng: ${sortOrder === "newest" ? "Mới nhất" : "Cũ nhất"}. Bấm để đổi thứ tự.`}
-                  className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#f5f7f6] px-3 text-sm font-semibold text-slate-600 transition-colors hover:bg-[#edf7ef] hover:text-[#087a43] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#087a43] sm:gap-2.5 sm:px-4"
+                  className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-news-cream px-3 text-sm font-semibold text-slate-600 transition-colors hover:bg-news-cream hover:text-news-green focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-news-green sm:gap-2.5 sm:px-4"
                 >
-                  <ArrowDownUp size={17} aria-hidden="true" className="text-[#087a43]" />
+                  <ArrowDownUp size={17} aria-hidden="true" className="text-news-green" />
                   {sortOrder === "newest" ? "Mới nhất" : "Cũ nhất"}
                 </button>
                 <button
                   type="button"
                   onClick={clearFilters}
                   disabled={!hasActiveFilters}
-                  className="inline-flex min-h-11 items-center gap-2 rounded-xl border-green-100 bg-green-50 px-3 py-2.5 text-sm font-bold text-[#087a43] shadow-[0_2px_8px_rgba(15,73,45,0.06)] transition-colors hover:bg-green-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#087a43] disabled:bg-[#f5f7f6] disabled:text-slate-400 disabled:shadow-none sm:gap-2.5 sm:px-4"
+                  className="inline-flex min-h-11 items-center gap-2 rounded-xl border-news-green/20 bg-news-cream px-3 py-2.5 text-sm font-bold text-news-green shadow-[0_2px_8px_rgba(15,73,45,0.06)] transition-colors hover:bg-news-green/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-news-green disabled:bg-news-cream disabled:text-slate-400 disabled:shadow-none sm:gap-2.5 sm:px-4"
                 >
                   <RotateCcw size={17} aria-hidden="true" /> Xóa tất cả bộ lọc
                 </button>
@@ -358,7 +359,7 @@ export default function NewsSection({ preview = false }: Props) {
                 href={newsArticleHref(item.id)}
                 key={item.id}
                 id={`news-card-${item.id}`}
-                className="group relative h-56 cursor-pointer scroll-mt-24 overflow-hidden rounded-2xl shadow-md transition-all hover:-translate-y-1 hover:shadow-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 sm:h-64"
+                className="group relative h-56 cursor-pointer scroll-mt-24 overflow-hidden rounded-2xl shadow-md transition-all hover:-translate-y-1 hover:shadow-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-news-green sm:h-64"
               >
                 <Image
                   src={item.image}
@@ -387,7 +388,7 @@ export default function NewsSection({ preview = false }: Props) {
                     </h3>
                     <div className="flex items-center justify-between">
                       <span className="text-white/70 text-xs">{item.date}</span>
-                      <div className="w-7 h-7 bg-[#f5c800] rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
+                      <div className="w-7 h-7 bg-news-gold rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
                         <ChevronRight size={14} className="text-gray-900" />
                       </div>
                     </div>
@@ -411,7 +412,7 @@ export default function NewsSection({ preview = false }: Props) {
                       setPage(number);
                       document.getElementById("news-results")?.scrollIntoView({ block: "start" });
                     }}
-                    className={`grid size-10 place-items-center rounded-full border border-wana-green-dark text-sm font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-wana-green-dark ${number === page ? "bg-wana-green-dark text-white" : "bg-white text-wana-green-dark hover:bg-wana-green-50"}`}
+                    className={`grid size-10 place-items-center rounded-full border border-news-green text-sm font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-news-green ${number === page ? "bg-news-green text-white" : "bg-white text-news-green hover:bg-news-cream"}`}
                   >
                     {number}
                   </button>
