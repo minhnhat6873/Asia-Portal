@@ -41,7 +41,7 @@ function toRole(group: ApiPermissionGroup): Role {
 function toUser(account: ApiAccount): User {
   return {
     id: account.id, name: account.name, username: account.username ?? account.email, email: account.email, phone: account.phone ?? "",
-    accountRole: account.role, roleIds: account.permissionGroupIds,
+    accountRole: account.role, roleIds: account.permissionGroupIds, mfaEnabled: account.mfaEnabled,
     status: account.status === "inactive" ? "suspended" : account.status,
     createdAt: account.createdAt ? new Date(account.createdAt).toLocaleDateString("vi-VN", { day: "2-digit", month: "2-digit", year: "numeric" }) : "",
     updatedAt: account.updatedAt ? new Date(account.updatedAt).toLocaleString("vi-VN") : "",

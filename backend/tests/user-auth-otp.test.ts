@@ -6,12 +6,19 @@ import { userAuthChallengeRepository as repo } from "../src/repositories/user/au
 import { userAuthOtpService as service } from "../src/services/user/auth-otp.service";
 import { emailService } from "../src/services/notification/email.service";
 import { adminAccountRepository } from "../src/repositories/admin/account.repository";
+import type { Request, Response } from "express";
+import { userOtpAction } from "../src/controllers/user/auth.controller";
+import { useMemoryResetGuard } from "./helpers/password-reset-guard-memory";
 
 const email = "member@asiafnb.com", code = "123456", secret = "user-otp-test-only";
 let pending: UserAuthChallenge | null;
 let previousSecret: string | undefined;
 const session = {} as ClientSession;
 let tail: Promise<void>;
+let memory: ReturnType<typeof useMemoryResetGuard>;
+const guardKey = createHmac("sha256", secret).update("password-reset-guard:" + email).digest("hex");
+/** A reset code was just sent from the user page: the email's guard has it open. */
+const openGuard = () => memory.guards.set(guardKey, { key: guardKey, windowStartedAt: new Date(), sent: 1, admin: null, user: { issuedAt: new Date(), wrong: 0 }, expiresAt: new Date(Date.now() + 7_400_000) });
 const same = (value: UserAuthChallenge) => pending?.requestId === value.requestId && pending?.otpHash === value.otpHash;
 const usable = (value: UserAuthChallenge) => same(value) && pending!.expiresAt > new Date() && pending!.attempts < 5;
 function fixture(purpose: "register" | "reset" = "register"): UserAuthChallenge {
@@ -32,6 +39,9 @@ beforeEach(() => {
   jest.spyOn(repo, "reserve").mockImplementation(value => {
     if (pending && pending.expiresAt > new Date()) return Promise.reject(Object.assign(new Error("duplicate"), { code: 11000 })) as never;
     pending = { ...value }; return Promise.resolve(pending) as never;
+  });
+  jest.spyOn(repo, "issueReset").mockImplementation(value => {
+    pending = { ...value }; return Promise.resolve({ ...pending }) as never;
   });
   jest.spyOn(repo, "fail").mockImplementation(value => {
     if (!usable(value)) return Promise.resolve(null) as never;
@@ -63,6 +73,8 @@ beforeEach(() => {
     await before; const original = pending ? { ...pending } : null;
     try { return await work(session); } catch (error) { pending = original; throw error; } finally { unlock(); }
   });
+  memory = useMemoryResetGuard();
+  openGuard();
 });
 afterEach(() => {
   jest.restoreAllMocks();
@@ -96,7 +108,7 @@ it("repeated starts cannot reset an unexpired challenge", async () => {
   expect(pending!.attempts).toBe(4); expect(emailService.sendRegistrationOtp).not.toHaveBeenCalled();
 });
 it("unknown reset accounts and duplicate registration contacts return generic data without sending mail", async () => {
-  jest.mocked(repo.findAccount).mockResolvedValue(null);
+  jest.mocked(repo.findAccount).mockResolvedValue(null); memory.guards.clear();
   expect(await service.start(email, "reset")).toEqual({ email, expiresInSeconds: 180, resendAfterSeconds: 60 });
   jest.mocked(repo.contactExists).mockResolvedValue({ _id: "duplicate" } as never);
   await service.start(email, "register", { email, name: "Nguyễn An", phone: "0901234567", password: "Aa1!bbbb" });
@@ -116,11 +128,14 @@ it("reset verification alone does not change a password; only one concurrent res
   const results = await Promise.allSettled(Array.from({ length: 20 }, () => service.reset(email, code, "New-password123!")));
   expect(results.filter(result => result.status === "fulfilled")).toHaveLength(1);
   expect(repo.resetPassword).toHaveBeenCalledTimes(1); expect(pending).toBeNull();
+  // The password changed: the email's count starts over.
+  expect(memory.guards.size).toBe(0);
 });
 it("an account change during reset rolls the OTP consumption back", async () => {
   pending = fixture("reset"); jest.mocked(repo.resetPassword).mockResolvedValue(null);
   await expect(service.reset(email, code, "New-password123!")).rejects.toMatchObject({ statusCode: 400 });
   expect(pending).not.toBeNull();
+  expect(memory.guards.size).toBe(1);
 });
 it("expired OTP and an OTP for another purpose cannot authorize registration", async () => {
   pending!.expiresAt = new Date(Date.now() - 1);
@@ -136,4 +151,75 @@ it("a new password asks to lift a wrong-password lock (Admin gốc only), and th
   pending = null; jest.mocked(repo.findAccount).mockResolvedValue({ _id: "507f1f77bcf86cd799439012", authVersion: 0 } as never);
   await service.start(email, "reset");
   expect(emailService.sendPasswordResetOtp).toHaveBeenLastCalledWith(email, expect.any(String), "an@asiafnb.com");
+});
+
+it("within 60 seconds a reset \"Gửi lại mã\" or a new start sends nothing and keeps the current code", async () => {
+  pending = fixture("reset"); pending.attempts = 2;
+  const before = { ...pending };
+  const resent = await service.resend(email, "reset");
+  expect(resent.resendAfterSeconds).toBeGreaterThan(55);
+  await service.start(email, "reset");
+  expect(pending).toEqual(before);
+  expect(emailService.sendPasswordResetOtp).not.toHaveBeenCalled();
+});
+
+it("a new reset code replaces the old one and has 5 entries again; 5 wrong ones cancel it and allow a new code at once", async () => {
+  pending = fixture("reset");
+  for (let i = 0; i < 5; i++) await expect(service.verify(email, "reset", "999999")).rejects.toMatchObject({ statusCode: i < 4 ? 400 : 410 });
+  await expect(service.verify(email, "reset", code)).rejects.toMatchObject({ statusCode: 410, message: expect.stringContaining("đã bị hủy") });
+  await service.resend(email, "reset");
+  expect(emailService.sendPasswordResetOtp).toHaveBeenCalledTimes(1);
+  expect(pending!.attempts).toBe(0); expect(pending!.requestId).not.toBe("generation-1");
+  const sentCode = jest.mocked(emailService.sendPasswordResetOtp).mock.calls[0]![1];
+  await service.verify(email, "reset", sentCode);
+});
+
+it("reset wrong codes get the same answers whether or not the email has an account", async () => {
+  const answers: unknown[][] = [];
+  for (const state of ["existing", "unknown"]) {
+    memory.guards.clear(); pending = null;
+    jest.mocked(repo.findAccount).mockResolvedValue(state === "unknown" ? null : { _id: "507f1f77bcf86cd799439012", authVersion: 0 } as never);
+    await service.start(email, "reset");
+    const run: unknown[] = [];
+    for (let i = 0; i < 6; i++) run.push(await service.verify(email, "reset", "000000").catch(error => ({ status: error.statusCode, message: error.message })));
+    answers.push(run);
+  }
+  expect(answers[0]).toEqual(answers[1]);
+  expect(answers[0]![0]).toEqual({ status: 400, message: "Mã xác thực không đúng. Bạn còn 4 lần thử." });
+});
+
+it("reset start and resend expose identical HTTP responses for unknown, existing and waiting emails", async () => {
+  for (const action of ["start", "resend"] as const) {
+    const replies: unknown[] = [];
+    for (const state of ["existing", "unknown", "waiting"]) {
+      pending = state === "unknown" ? null : fixture("reset");
+      if (state === "waiting") openGuard(); else memory.guards.clear();
+      jest.mocked(repo.findAccount).mockResolvedValue(state === "unknown" ? null : { _id: "507f1f77bcf86cd799439012", authVersion: 0 } as never);
+      const response = { status: jest.fn().mockReturnThis(), json: jest.fn() };
+      const next = jest.fn();
+      await userOtpAction("reset", action)({ body: { email } } as Request, response as unknown as Response, next);
+      expect(next).not.toHaveBeenCalled();
+      if (action === "start") expect(response.status).toHaveBeenCalledWith(200);
+      replies.push(response.json.mock.calls[0]![0]);
+    }
+    expect(replies[0]).toEqual(replies[1]);
+    expect(replies[1]).toEqual(replies[2]);
+    expect(replies[0]).toMatchObject({ success: true, message: expect.stringContaining("Nếu email") });
+  }
+});
+
+it("the user and admin pages share the 5 codes of an email", async () => {
+  memory.guards.set(guardKey, { key: guardKey, windowStartedAt: new Date(Date.now() - 600_000), sent: 5, admin: { issuedAt: new Date(Date.now() - 300_000), wrong: 0 }, user: null, expiresAt: new Date(Date.now() + 7_000_000) });
+  await expect(service.start(email, "reset")).rejects.toMatchObject({ statusCode: 429 });
+  expect(emailService.sendPasswordResetOtp).not.toHaveBeenCalled();
+});
+
+it("reset mail failures keep the generic response and remove only the failed code", async () => {
+  jest.spyOn(console, "error").mockImplementation(() => undefined);
+  jest.mocked(emailService.sendPasswordResetOtp).mockRejectedValue(new Error("smtp unavailable"));
+  pending = null; memory.guards.clear();
+  await expect(service.start(email, "reset")).resolves.toEqual({ email, expiresInSeconds: 180, resendAfterSeconds: 60 });
+  await new Promise(resolve => setImmediate(resolve));
+  expect(pending).toBeNull();
+  expect(console.error).toHaveBeenCalledWith("PASSWORD_RESET_DELIVERY_FAILED");
 });

@@ -18,8 +18,46 @@ export interface LoginPayload {
   rememberMe: boolean;
 }
 
-export function loginAdmin(payload: LoginPayload): Promise<AuthenticatedAdmin> {
-  return apiPost<AuthenticatedAdmin>("/admin/auth/login", payload);
+/** Sign-in step 1 answer: the password was right, now the authenticator code is needed. */
+export interface AdminMfaChallenge {
+  mfaRequired: true;
+  /** First admin sign-in: a phone must be linked (QR code below). */
+  setupRequired: boolean;
+  challengeToken: string;
+  expiresInSeconds: number;
+  setup?: { secret: string; otpauthUrl: string; accountLabel: string };
+}
+
+export interface AdminMfaLoginResult {
+  admin: AuthenticatedAdmin;
+  /** Only right after linking a phone: shown once, the person must keep them. */
+  recoveryCodes?: string[];
+  usedRecoveryCode?: boolean;
+  recoveryCodesLeft?: number;
+}
+
+export function loginAdmin(payload: LoginPayload): Promise<AdminMfaChallenge> {
+  return apiPost<AdminMfaChallenge>("/admin/auth/login", payload);
+}
+
+export function verifyAdminMfa(challengeToken: string, code: string, deviceName?: string): Promise<AdminMfaLoginResult> {
+  return apiPost<AdminMfaLoginResult>("/admin/auth/mfa/verify", { challengeToken, code, ...(deviceName !== undefined ? { deviceName } : {}) });
+}
+
+export interface AdminMfaStatus { enabled: boolean; deviceName: string; linkedAt: string | null; recoveryCodesLeft: number }
+export interface AdminMfaSetup { secret: string; otpauthUrl: string; accountLabel: string; expiresInSeconds: number }
+
+export function getAdminMfaStatus(signal?: AbortSignal): Promise<AdminMfaStatus> {
+  return apiGet<AdminMfaStatus>("/admin/auth/mfa", signal);
+}
+export function startAdminMfaPhoneChange(password: string, code: string): Promise<AdminMfaSetup> {
+  return apiPost<AdminMfaSetup>("/admin/auth/mfa/change-phone", { password, code });
+}
+export function confirmAdminMfaPhoneChange(code: string, deviceName: string): Promise<AdminMfaStatus> {
+  return apiPost<AdminMfaStatus>("/admin/auth/mfa/change-phone/confirm", { code, deviceName });
+}
+export function regenerateAdminMfaRecoveryCodes(password: string, code: string): Promise<{ recoveryCodes: string[] }> {
+  return apiPost<{ recoveryCodes: string[] }>("/admin/auth/mfa/recovery-codes", { password, code });
 }
 
 export function getCurrentAdmin(signal?: AbortSignal): Promise<AuthenticatedAdmin> {

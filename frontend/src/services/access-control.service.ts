@@ -33,6 +33,8 @@ export interface ApiAccount {
   status: ApiAccountStatus;
   permissionGroupIds: string[];
   lock?: AccountLock | null;
+  /** Admin gốc's list only: a phone is linked for two-step sign-in. */
+  mfaEnabled?: boolean;
   /** Own picture, else the linked employee photo, else "". */
   avatar?: string;
   deletedAt?: string;
@@ -79,6 +81,20 @@ export function updateAccount(id: string, input: Partial<Pick<ApiAccount, "name"
 
 export function resetAccountPassword(id: string, input: { password: string; confirmPassword: string; notifyUser: boolean }): Promise<{ notificationSent: boolean }> {
   return apiPatch(`/admin/accounts/${encodeURIComponent(id)}/password`, input);
+}
+
+export interface AccountMfaOverview {
+  status: { enabled: boolean; deviceName: string; linkedAt: string | null; recoveryCodesLeft: number };
+  history: { id: string; action: string; at: string | null; by: { name: string; email: string }; description: string; deviceName: string }[];
+}
+/** Admin gốc only: another account's two-step sign-in and its history (who linked, changed, reset). */
+export function getAccountMfa(id: string, signal?: AbortSignal): Promise<AccountMfaOverview> {
+  return apiGet<AccountMfaOverview>(`/admin/accounts/${encodeURIComponent(id)}/mfa`, signal);
+}
+
+/** Admin gốc only: removes another account's authenticator link (lost phone and recovery codes). */
+export function resetAccountMfa(id: string): Promise<{ id: string }> {
+  return apiPost(`/admin/accounts/${encodeURIComponent(id)}/mfa/reset`, {});
 }
 
 // Soft delete: moves the account to the account trash.

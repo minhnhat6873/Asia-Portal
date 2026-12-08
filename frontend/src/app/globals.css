@@ -8,6 +8,14 @@
 
   --color-admin-main: #f8fafc;
 
+  --color-news-navy: #17324d;
+  --color-news-gold: #c49a36;
+  --color-news-cream: #f8f5eb;
+  --color-news-green: #087a43;
+  --color-footer-green: #086020;
+  --color-footer-ink: #374151;
+  --color-footer-muted: #64748b;
+
   --color-wana-green: #1a7a1a;
   --color-wana-green-dark: #0d5c0d;
   --color-wana-green-light: #e8f5e9;
@@ -69,7 +77,7 @@ html {
 }
 
 body {
-  font-family: var(--font-geist-sans), 'Segoe UI', sans-serif;
+  font-family: var(--font-inter), 'Segoe UI', sans-serif;
   color: #1a1a1a;
 }
 
@@ -152,9 +160,9 @@ body {
 .news-overlay {
   background: linear-gradient(
     to top,
-    rgba(0, 0, 0, 0.85) 0%,
-    rgba(0, 0, 0, 0.4) 50%,
-    rgba(0, 0, 0, 0) 100%
+    rgb(23 50 77 / 95%) 0%,
+    rgb(23 50 77 / 45%) 50%,
+    rgb(23 50 77 / 0%) 100%
   );
 }
 
@@ -210,6 +218,13 @@ body {
 .badge-training { background-color: #6d28d9; color: white; }
 .badge-hr { background-color: #9b2226; color: white; }
 .badge-announce { background-color: #e76f51; color: white; }
+
+/* News keeps its reference palette separate from other portal badges. */
+.news-badge-event { background-color: var(--color-news-green); color: white; }
+.news-badge-news { background-color: var(--color-news-navy); color: white; }
+.news-badge-hr { background-color: var(--color-news-cream); color: var(--color-news-navy); }
+.news-badge-announce { background-color: var(--color-news-gold); color: var(--color-news-navy); }
+.news-badge-training { background-color: var(--color-news-navy); color: white; }
 
 /* Line clamp utilities */
 .line-clamp-2 {

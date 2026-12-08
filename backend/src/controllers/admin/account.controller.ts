@@ -8,6 +8,7 @@ import type {
 import type { AuditAction } from "../../interfaces/audit-log.interface";
 import { adminAccountService } from "../../services/admin/account.service";
 import { auditLogService } from "../../services/admin/audit-log.service";
+import { adminMfaService } from "../../services/admin/admin-mfa.service";
 import { accountContactService, type AccountContactInput } from "../../services/account-contact.service";
 
 export async function checkAccountContacts(request: Request<unknown, unknown, AccountContactInput>, response: Response, next: NextFunction): Promise<void> {
@@ -101,6 +102,26 @@ export async function resetPassword(
       message: "Đã đặt lại mật khẩu tài khoản",
       data: result,
     });
+  } catch (error) {
+    next(error);
+  }
+}
+
+/** Admin gốc only: another account's two-step sign-in and its history. */
+export async function getAccountMfa(request: Request<{ id: string }>, response: Response, next: NextFunction): Promise<void> {
+  try {
+    response.setHeader("Cache-Control", "no-store");
+    response.status(200).json({ success: true, data: await adminMfaService.accountOverview(request.admin!, request.params.id) });
+  } catch (error) {
+    next(error);
+  }
+}
+
+/** Admin gốc only: removes another account's authenticator link (lost phone and recovery codes). */
+export async function resetAccountMfa(request: Request<{ id: string }>, response: Response, next: NextFunction): Promise<void> {
+  try {
+    const data = await adminMfaService.reset(request.admin!, request.params.id);
+    response.status(200).json({ success: true, message: "Đã đặt lại xác thực 2 bước. Người này sẽ liên kết lại điện thoại ở lần đăng nhập tới.", data });
   } catch (error) {
     next(error);
   }

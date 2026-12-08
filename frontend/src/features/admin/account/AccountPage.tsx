@@ -11,11 +11,13 @@ import {
   BadgeCheck,
   Lock,
   Mail,
+  ShieldCheck,
 } from "lucide-react";
 import { type AdminUser, getAdminSession, clearAdminSession } from "@/lib/adminSession";
 import { logoutAdmin } from "@/features/admin/login/auth.service";
 import { EmailChangeForm } from "./EmailChangeForm";
 import { PasswordChangeForm } from "./PasswordChangeForm";
+import { TwoStepPanel } from "./TwoStepPanel";
 import { PermissionGroupBadge } from "@/features/access-control/components/PermissionGroupBadge";
 
 /* ========================================================================== *
@@ -88,7 +90,8 @@ export default function AccountPage({
   const searchParams = useSearchParams();
   const [adminUser, setAdminUser] = useState<AdminUser | null>(initialAdminUser);
   const pathname = usePathname();
-  const activeTab = pathname.endsWith("/change-email") ? "email" : searchParams.get("tab") === "password" ? "password" : "info";
+  const tabParam = searchParams.get("tab");
+  const activeTab = pathname.endsWith("/change-email") ? "email" : tabParam === "password" ? "password" : tabParam === "mfa" ? "mfa" : "info";
   const [loading, setLoading] = useState(!initialAdminUser);
 
 
@@ -186,6 +189,7 @@ export default function AccountPage({
               { id: "info", href: "/admin/account", label: "Thông tin tài khoản", Icon: User },
               { id: "password", href: "/admin/account?tab=password", label: "Đổi mật khẩu", Icon: Lock },
               { id: "email", href: "/admin/account/change-email", label: "Đổi email", Icon: Mail },
+              { id: "mfa", href: "/admin/account?tab=mfa", label: "Xác thực 2 bước", Icon: ShieldCheck },
             ] as const).map(({ id, href, label, Icon }) => <Link key={id} href={href} aria-current={activeTab === id ? "page" : undefined} className={`flex min-w-0 flex-1 flex-col items-center justify-center gap-1 border-b-2 px-2 py-4 text-center text-sm font-semibold transition-colors sm:flex-row sm:gap-2 ${activeTab === id ? "border-black text-slate-900" : "border-transparent text-slate-500 hover:bg-slate-100 hover:text-slate-700"}`}>
               <Icon aria-hidden="true" className="h-4 w-4 shrink-0" />{label}
             </Link>)}
@@ -243,6 +247,7 @@ export default function AccountPage({
 
             {activeTab === "password" && <PasswordChangeForm />}
             {activeTab === "email" && <EmailChangeForm currentEmail={adminUser.email} />}
+            {activeTab === "mfa" && <TwoStepPanel accountLabel={adminUser.email} />}
           </div>
         </div>
       </main>

@@ -6,7 +6,10 @@
   "resolutions": {
     "body-parser": "^2.4.0",
     "ip-address": "^10.7.4",
-    "handlebars": "^4.7.10"
+    "handlebars": "^4.7.10",
+    "exceljs/uuid": "11.1.1",
+    "exceljs/unzipper": "0.12.5",
+    "**/archiver-utils/glob": "14.0.8"
   },
   "dependencies": {
     "@types/yauzl": "^3.4.0",
@@ -22,7 +25,7 @@
     "helmet": "^8.3.0",
     "joi": "^18.3.2",
     "jsonwebtoken": "^9.0.3",
-    "mongoose": "^9.12.1",
+    "mongoose": "^9.13.2",
     "mongoose-slug-updater": "^3.3.0",
     "multer": "2.5.0",
     "multer-storage-cloudinary": "^4.0.0",
@@ -37,6 +40,7 @@
     "test": "jest",
     "test:integration": "ts-node integration-tests/meeting-booking.integration.ts && ts-node integration-tests/login-guard.integration.ts",
     "seed:admin": "ts-node scripts/create-admin.ts",
+    "mfa:reset": "ts-node scripts/reset-mfa.ts",
     "seed:employees": "ts-node scripts/seed-employees.ts",
     "seed:media": "ts-node scripts/seed-media.ts",
     "seed:meetings": "ts-node scripts/seed-meetings.ts",

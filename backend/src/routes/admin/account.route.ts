@@ -10,6 +10,8 @@ import {
   lookupEmployees,
   permanentlyDeleteAccount,
   resetPassword,
+  resetAccountMfa,
+  getAccountMfa,
   restoreAccount,
   unlockAccount,
   updateAccount,
@@ -50,6 +52,9 @@ router.patch(
   validateBody(updateAccountSchema),
   updateAccount,
 );
+// Admin gốc only (checked in admin-mfa.service.ts).
+router.get("/:id/mfa", getAccountMfa);
+router.post("/:id/mfa/reset", resetAccountMfa);
 router.patch(
   "/:id/password",
   validateBody(resetPasswordSchema),

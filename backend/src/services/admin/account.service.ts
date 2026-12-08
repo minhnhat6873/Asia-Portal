@@ -22,6 +22,7 @@ import type { AccountActorRef } from "../../interfaces/account.interface";
 import { MANAGER_NEEDS_GROUP } from "../../validates/admin/account.validate";
 import { resolveAccountAvatars, removeAccountAvatarFile } from "../../utils/account/accountAvatar";
 import { vehicleAccountClosedService } from "../vehicle/vehicle-account-closed";
+import { adminMfaRepository } from "../../repositories/admin/admin-mfa.repository";
 
 type StoredAccount = Account & { _id: unknown };
 
@@ -120,7 +121,10 @@ export const adminAccountService = {
   async getAccounts(actor: { role: Account["role"] }): Promise<AccountResponse[]> {
     const accounts = await adminAccountRepository.findAll(actor.role === "admin" ? undefined : ["user"]);
     const avatars = await resolveAccountAvatars(accounts);
-    return accounts.map((account) => toAccountResponse(account, avatars));
+    // Only Admin gốc may reset two-step sign-in, so only their list says who has it.
+    if (actor.role !== "admin" || !accounts.length) return accounts.map((account) => toAccountResponse(account, avatars));
+    const linked = await adminMfaRepository.linkedAccountIds(accounts.map((account) => String(account._id)));
+    return accounts.map((account) => ({ ...toAccountResponse(account, avatars), mfaEnabled: linked.has(String(account._id)) }));
   },
 
   // Find employee records to link a new account to (by name, code or email).
