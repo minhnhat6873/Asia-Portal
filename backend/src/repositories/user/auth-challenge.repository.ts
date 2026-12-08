@@ -23,6 +23,11 @@ export const userAuthChallengeRepository = {
     return Challenge.findOneAndUpdate({ email: value.email, purpose: value.purpose, expiresAt: { $lte: new Date() } }, { $set: value },
       { upsert: true, returnDocument: "after" }).select("+otpHash +passwordHash").lean();
   },
+  /** "Quên mật khẩu": the new code replaces any earlier one (allowed or not is decided per email first). */
+  issueReset(value: UserAuthChallenge) {
+    return Challenge.findOneAndUpdate({ email: value.email, purpose: "reset" }, { $set: value },
+      { upsert: true, returnDocument: "after" }).select("+otpHash +passwordHash").lean();
+  },
   fail(value: UserAuthChallenge) {
     return Challenge.findOneAndUpdate({ ...generation(value), expiresAt: { $gt: new Date() }, attempts: { $lt: 5 } }, { $inc: { attempts: 1 } }, { returnDocument: "after" }).lean();
   },

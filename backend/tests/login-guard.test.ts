@@ -25,25 +25,22 @@ function fakeAccountStore(passwordHash: string) {
     account,
     install(repo: typeof adminAccountRepository) {
       jest.spyOn(repo, "findByUsernameWithPassword").mockImplementation(() => Promise.resolve(copy()) as never);
-      jest.spyOn(repo, "resetStaleLoginGuard").mockImplementation((_id, before) => {
-        if (account.loginGuard?.lastFailedAt && account.loginGuard.lastFailedAt < before) account.loginGuard = { count: 0, level: 0, waitUntil: null };
-        return Promise.resolve({}) as never;
-      });
       jest.spyOn(repo, "addLoginFailure").mockImplementation((_id, at) => {
+        if (account.status !== "active" || (account.loginGuard?.waitUntil && account.loginGuard.waitUntil > at)) return Promise.resolve(null) as never;
+        if (account.loginGuard?.lastFailedAt && account.loginGuard.lastFailedAt.getTime() < at.getTime() - 86400000) account.loginGuard = null;
         account.loginGuard = { count: (account.loginGuard?.count ?? 0) + 1, level: account.loginGuard?.level ?? 0, waitUntil: account.loginGuard?.waitUntil ?? null, lastFailedAt: at };
+        if (account.loginGuard.count >= 5) {
+          const level = account.loginGuard.level + 1;
+          if (level > 2) Object.assign(account, {status: "inactive", lock: {kind: "login-failed", at}, loginGuard: null, authVersion: account.authVersion + 1});
+          else account.loginGuard = {count: 0, level, lastFailedAt: at, waitUntil: new Date(at.getTime() + (level === 1 ? 10 : 30) * 60000)};
+        }
         return Promise.resolve(copy()) as never;
       });
-      jest.spyOn(repo, "closeLoginRound").mockImplementation((_id, perRound) => {
-        if (!account.loginGuard || account.loginGuard.count < perRound) return Promise.resolve(null) as never;
-        account.loginGuard = { ...account.loginGuard, count: 0, level: account.loginGuard.level + 1 };
-        return Promise.resolve(copy()) as never;
+      jest.spyOn(repo, "findLoginGuard").mockImplementation(() => Promise.resolve(copy()) as never);
+      jest.spyOn(repo, "clearLoginGuard").mockImplementation((_id, at = new Date()) => {
+        if (account.status !== "active" || (account.loginGuard?.waitUntil && account.loginGuard.waitUntil > at)) return Promise.resolve(null) as never;
+        account.loginGuard = null; return Promise.resolve(copy()) as never;
       });
-      jest.spyOn(repo, "setLoginWait").mockImplementation((_id, until) => { account.loginGuard!.waitUntil = until; return Promise.resolve({}) as never; });
-      jest.spyOn(repo, "lockForLoginFailures").mockImplementation((_id, at) => {
-        Object.assign(account, { status: "inactive", lock: { kind: "login-failed", at }, loginGuard: null });
-        return Promise.resolve(copy()) as never;
-      });
-      jest.spyOn(repo, "clearLoginGuard").mockImplementation(() => { account.loginGuard = null; return Promise.resolve({}) as never; });
     },
   };
 }
@@ -120,12 +117,4 @@ it("only an Admin gốc is told to unlock with \"Quên mật khẩu\"; everyone 
   expect(lockedByFailures("manager").message).toBe(LOCKED_BY_FAILURES);
   expect(LOCKED_BY_FAILURES).not.toContain("Quên mật khẩu");
   expect(lockedByFailures("admin").message).toBe(ADMIN_LOCKED_BY_FAILURES);
-});
-
-it("test switch LOGIN_TEST_LOCK_ON_FIRST_FAIL: one wrong password locks at once", async () => {
-  process.env.LOGIN_TEST_LOCK_ON_FIRST_FAIL = "true";
-  try {
-    expect(await wrong()).toMatchObject({ statusCode: 403, message: ADMIN_LOCKED_BY_FAILURES });
-    expect(state.account).toMatchObject({ status: "inactive", lock: { kind: "login-failed" } });
-  } finally { delete process.env.LOGIN_TEST_LOCK_ON_FIRST_FAIL; }
 });

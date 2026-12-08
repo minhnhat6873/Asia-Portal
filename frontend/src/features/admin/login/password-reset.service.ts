@@ -3,6 +3,8 @@ import { apiPost } from "@/services/api";
 interface OtpResponse {
   email: string;
   expiresInSeconds: number;
+  /** Seconds until "Gửi lại mã" opens (0: at once, e.g. after a cancelled code). */
+  resendAfterSeconds: number;
 }
 
 export function requestPasswordResetOtp(email: string): Promise<OtpResponse> {

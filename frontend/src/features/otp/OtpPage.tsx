@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useRecovery } from "@/features/auth/RecoveryContext";
 import { showToast } from "@/features/admin/auth/notify";
 import { userAuthService } from "@/services/user-auth.service";
+import { ApiError } from "@/services/api";
 export default function OtpPage() {
   const recovery = useRecovery();
   const router = useRouter();
@@ -14,7 +15,7 @@ export default function OtpPage() {
   const [complete, setComplete] = useState(false);
   const [busy, setBusy] = useState(false);
   const [resending, setResending] = useState(false);
-  const [wait, setWait] = useState(60);
+  const [wait, setWait] = useState(() => Math.max(0, Math.ceil((recovery.resendAt - Date.now()) / 1000)));
   useEffect(() => {
     const timer = window.setInterval(() => setWait((value) => Math.max(0, value - 1)), 1000);
     return () => window.clearInterval(timer);
@@ -68,6 +69,8 @@ export default function OtpPage() {
             }
           } catch (error) {
             const message = error instanceof Error ? error.message : "Không thể xác thực. Vui lòng thử lại.";
+            // 410: the code expired or was cancelled after 5 wrong entries; a new one may be asked for now.
+            if (error instanceof ApiError && error.status === 410) setWait(0);
             setError(message);
             showToast("Xác thực chưa thành công", message, "error");
           } finally { setBusy(false); }
@@ -113,9 +116,9 @@ export default function OtpPage() {
           setResending(true); setError("");
           try {
             const result = await userAuthService.resend(recovery.email, recovery.purpose);
-            recovery.start(result.email, recovery.purpose, result.expiresInSeconds);
+            recovery.start(result.email, recovery.purpose, result.expiresInSeconds, result.resendAfterSeconds);
             setOtp(""); setWait(result.resendAfterSeconds);
-            showToast("Đã gửi lại mã", "Vui lòng kiểm tra hộp thư email của bạn, kể cả thư rác.", "success");
+            showToast("Đã tiếp nhận yêu cầu", "Nếu thông tin hợp lệ và đủ điều kiện gửi lại, bạn sẽ nhận được mã xác thực. Kiểm tra cả thư rác.", "success");
           } catch (error) {
             const message = error instanceof Error ? error.message : "Không thể gửi lại mã.";
             setError(message);

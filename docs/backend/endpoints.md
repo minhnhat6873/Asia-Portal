@@ -29,14 +29,21 @@ Tất cả endpoint đi qua middleware toàn cục tại `backend/index.ts`: Hel
 | POST | `/user/notifications/read-all` | USER GATE | `markAllNotificationsRead` | `notificationService.markAllRead` | — |
 | POST | `/user/notifications/:id/read` | USER GATE | `markNotificationRead` | `notificationService.markRead` | 404 nếu không phải thông báo của mình |
 | DELETE | `/user/notifications/:id` | USER GATE, CSRF | `deleteNotification` | `notificationService.deleteOne` | Xóa một thông báo của chính mình (chỉ trong chuông trang user); 404 nếu không phải của mình |
-| POST | `/admin/auth/login` | login limiter, body `{ username, password, rememberMe }` | `login` | `adminAuthService.login` | admin; set cookie. Sai mật khẩu: chờ 10 phút, 30 phút rồi khóa (xem auth-and-permissions.md) |
+| POST | `/admin/auth/login` | login limiter, body `{ username, password, rememberMe }` | `login` | `adminMfaService.startLogin` | bước 1 (mật khẩu), **không** set cookie; trả `{ mfaRequired, setupRequired, challengeToken, expiresInSeconds, setup? }` (`setup` = QR lần đầu). Sai mật khẩu: chờ 10 phút, 30 phút rồi khóa (xem auth-and-permissions.md) |
+| POST | `/admin/auth/mfa/verify` | limiter theo IP, body `{ challengeToken, code, deviceName? }` | `verifyMfaLogin` | `adminMfaService.verifyLogin` | bước 2: mã 6 số hoặc mã khôi phục; set cookie; trả `{ admin, recoveryCodes? (chỉ lần liên kết đầu), usedRecoveryCode?, recoveryCodesLeft? }` |
+| GET | `/admin/auth/mfa` | requireAdminAuth | `getMfaStatus` | `adminMfaService.status` | `{ enabled, deviceName, linkedAt, recoveryCodesLeft }` |
+| POST | `/admin/auth/mfa/change-phone` | requireAdminAuth, body `{ password, code }` | `startMfaPhoneChange` | `startPhoneChange` | QR cho điện thoại mới (hết hạn 10 phút); máy cũ vẫn dùng được |
+| POST | `/admin/auth/mfa/change-phone/confirm` | requireAdminAuth, body `{ code, deviceName }` | `confirmMfaPhoneChange` | `confirmPhoneChange` | mã từ máy mới; lúc này máy cũ mới hết hiệu lực |
+| POST | `/admin/auth/mfa/recovery-codes` | requireAdminAuth, body `{ password, code }` | `regenerateMfaRecoveryCodes` | `regenerateRecoveryCodes` | 10 mã mới, mã cũ hết hiệu lực |
+| GET | `/admin/accounts/:id/mfa` | `accounts:manage-users` + chỉ Admin gốc | `getAccountMfa` | `adminMfaService.accountOverview` | `{ status, history[] }`: lịch sử liên kết/đổi máy/dùng mã khôi phục/đặt lại (từ audit log, 30 dòng mới nhất), hiển thị ở tab "Xác thực 2 bước" của trang sửa tài khoản |
+| POST | `/admin/accounts/:id/mfa/reset` | `accounts:manage-users` + chỉ Admin gốc, không cho chính mình | `resetAccountMfa` | `adminMfaService.reset` | xóa liên kết, đăng xuất mọi thiết bị của người đó, ghi audit `account.mfa_reset` |
 | POST | `/admin/auth/register` | register limiter, body register | `register` | `registrationOtpService.start` | email, `expiresInSeconds` (202) |
-| POST | `/admin/auth/register/verify-otp` | register limiter, body OTP | `verifyRegistrationOtp` | `registrationOtpService.verify` | account pending (201) |
-| POST | `/admin/auth/register/resend-otp` | register limiter, body email | `resendRegistrationOtp` | `registrationOtpService.resend` | `expiresInSeconds` |
-| POST | `/admin/auth/forgot-password` | register limiter, body email | `requestPasswordResetOtp` | `passwordResetOtpService.start` | email, `expiresInSeconds` (202) |
-| POST | `/admin/auth/forgot-password/verify-otp` | register limiter, body OTP | `verifyPasswordResetOtp` | `passwordResetOtpService.verify` | message |
-| POST | `/admin/auth/forgot-password/reset` | register limiter, body reset | `resetPasswordWithOtp` | `passwordResetOtpService.reset` | message; consume OTP + password/authVersion trong cùng transaction, một lần dùng |
-| POST | `/admin/auth/forgot-password/resend-otp` | register limiter, body email | `resendPasswordResetOtp` | `passwordResetOtpService.resend` | `expiresInSeconds` |
+| POST | `/admin/auth/register/verify-otp` | reset limiter, body OTP | `verifyRegistrationOtp` | `registrationOtpService.verify` | account pending (201) |
+| POST | `/admin/auth/register/resend-otp` | reset limiter, body email | `resendRegistrationOtp` | `registrationOtpService.resend` | `expiresInSeconds` |
+| POST | `/admin/auth/forgot-password` | reset limiter, body email | `requestPasswordResetOtp` | `passwordResetOtpService.start` | email, `expiresInSeconds`, `resendAfterSeconds` (200), 429 khi email hết 5 mã / 2 giờ; thông báo chung, không tiết lộ email tồn tại |
+| POST | `/admin/auth/forgot-password/verify-otp` | reset limiter, body OTP | `verifyPasswordResetOtp` | `passwordResetOtpService.verify` | message |
+| POST | `/admin/auth/forgot-password/reset` | reset limiter, body reset | `resetPasswordWithOtp` | `passwordResetOtpService.reset` | message; consume OTP + password/authVersion trong cùng transaction, một lần dùng |
+| POST | `/admin/auth/forgot-password/resend-otp` | reset limiter, body email | `resendPasswordResetOtp` | `passwordResetOtpService.resend` | như `forgot-password` (cùng quy tắc, mã mới thay mã cũ) |
 | POST | `/admin/auth/refresh` | refresh limiter | `refreshLogin` | `adminAuthService.refresh` | admin; thay access và refresh cookie |
 | POST | `/admin/auth/logout` | — | `logout` | `adminAuthService.logout` | message; thu hồi phiên và clear cookies |
 | POST | `/admin/auth/password/request-otp` | auth, OTP send limiter, body currentPassword/newPassword | `requestPasswordChangeOtp` | `passwordChangeOtpService.request` | requestId, email, expiresInSeconds, resendAfterSeconds (202) |

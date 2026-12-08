@@ -1,3 +1,4 @@
+import { RESET_REQUEST_MESSAGE } from "../../utils/otp/reset-privacy";
 import { emailChangeOtpService } from "../../services/admin/email-change-otp.service";
 import type { ConfirmEmailChangeInput, RequestEmailChangeInput } from "../../interfaces/email-change-otp.interface";
 import type { NextFunction, Request, Response } from "express";
@@ -19,6 +20,7 @@ import { registrationOtpService } from "../../services/user/registration-otp.ser
 
 import { passwordResetOtpService } from "../../services/user/password-reset-otp.service";
 import { passwordChangeOtpService } from "../../services/admin/password-change-otp.service";
+import { adminMfaService } from "../../services/admin/admin-mfa.service";
 import type { ConfirmPasswordChangeInput, RequestPasswordChangeInput } from "../../interfaces/password-change-otp.interface";
 function clearAuthCookie(response: Response, name: string): void {
   const options = getAuthCookieOptions();
@@ -30,32 +32,80 @@ function clearAuthCookie(response: Response, name: string): void {
   });
 }
 
+function setSessionCookies(response: Response, token: string, refreshToken: string | undefined, rememberMe: boolean): void {
+  response.cookie(AUTH_COOKIE_NAME, token, getAuthCookieOptions(rememberMe));
+  if (refreshToken) {
+    response.cookie(AUTH_REFRESH_COOKIE_NAME, refreshToken, rememberMe ? getRememberCookieOptions() : getAuthCookieOptions());
+  } else {
+    clearAuthCookie(response, AUTH_REFRESH_COOKIE_NAME);
+  }
+}
+
+/**
+ * Sign-in step 1 (password). No cookies yet: the answer is a challenge for the
+ * authenticator code (or, the first time, a QR code to link a phone).
+ */
 export async function login(
   request: Request<unknown, unknown, LoginInput>,
   response: Response,
   next: NextFunction,
 ): Promise<void> {
   try {
-    const { admin, token, refreshToken } = await adminAuthService.login(request.body, {
+    const challenge = await adminMfaService.startLogin(request.body, {
       ipAddress: request.ip, userAgent: request.get("User-Agent"),
     });
     response.setHeader("Cache-Control", "no-store");
-    response.cookie(AUTH_COOKIE_NAME, token, getAuthCookieOptions(Boolean(request.body.rememberMe)));
-
-    if (refreshToken) {
-      response.cookie(AUTH_REFRESH_COOKIE_NAME, refreshToken, request.body.rememberMe ? getRememberCookieOptions() : getAuthCookieOptions());
-    } else {
-      clearAuthCookie(response, AUTH_REFRESH_COOKIE_NAME);
-    }
-
     response.status(200).json({
       success: true,
-      message: "Đăng nhập thành công",
-      data: admin,
+      message: challenge.setupRequired ? "Vui lòng liên kết ứng dụng xác thực." : "Vui lòng nhập mã xác thực.",
+      data: challenge,
     });
   } catch (error) {
     next(error);
   }
+}
+
+/** Sign-in step 2 (code): the session cookies are set only here. */
+export async function verifyMfaLogin(
+  request: Request<unknown, unknown, { challengeToken: string; code: string; deviceName?: string }>,
+  response: Response,
+  next: NextFunction,
+): Promise<void> {
+  try {
+    const { admin, token, refreshToken, rememberMe, recoveryCodes, usedRecoveryCode, recoveryCodesLeft } = await adminMfaService.verifyLogin(request.body, {
+      ipAddress: request.ip, userAgent: request.get("User-Agent"),
+    });
+    response.setHeader("Cache-Control", "no-store");
+    setSessionCookies(response, token, refreshToken, rememberMe);
+    response.status(200).json({
+      success: true,
+      message: "Đăng nhập thành công",
+      data: { admin, ...(recoveryCodes ? { recoveryCodes } : {}), ...(usedRecoveryCode ? { usedRecoveryCode, recoveryCodesLeft } : {}) },
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
+const sendNoStore = (response: Response, data: unknown, message?: string) => {
+  response.setHeader("Cache-Control", "no-store");
+  response.status(200).json({ success: true, ...(message ? { message } : {}), data });
+};
+
+export async function getMfaStatus(request: Request, response: Response, next: NextFunction): Promise<void> {
+  try { sendNoStore(response, await adminMfaService.status(request.admin!.id)); } catch (error) { next(error); }
+}
+
+export async function startMfaPhoneChange(request: Request<unknown, unknown, { password: string; code: string }>, response: Response, next: NextFunction): Promise<void> {
+  try { sendNoStore(response, await adminMfaService.startPhoneChange(request.admin!, request.body, { ipAddress: request.ip, userAgent: request.get("User-Agent") })); } catch (error) { next(error); }
+}
+
+export async function confirmMfaPhoneChange(request: Request<unknown, unknown, { code: string; deviceName?: string }>, response: Response, next: NextFunction): Promise<void> {
+  try { sendNoStore(response, await adminMfaService.confirmPhoneChange(request.admin!, request.body, { ipAddress: request.ip, userAgent: request.get("User-Agent") }), "Đã liên kết điện thoại mới. Điện thoại cũ không dùng được nữa."); } catch (error) { next(error); }
+}
+
+export async function regenerateMfaRecoveryCodes(request: Request<unknown, unknown, { password: string; code: string }>, response: Response, next: NextFunction): Promise<void> {
+  try { sendNoStore(response, await adminMfaService.regenerateRecoveryCodes(request.admin!, request.body, { ipAddress: request.ip, userAgent: request.get("User-Agent") }), "Đã tạo bộ mã khôi phục mới. Các mã cũ không dùng được nữa."); } catch (error) { next(error); }
 }
 
 export async function refreshLogin(
@@ -152,9 +202,9 @@ export async function requestPasswordResetOtp(
 ): Promise<void> {
   try {
     const result = await passwordResetOtpService.start(request.body);
-    response.status(202).json({
+    response.status(200).json({
       success: true,
-      message: "Mã OTP đã được gửi đến email của bạn.",
+      message: RESET_REQUEST_MESSAGE,
       data: result,
     });
   } catch (error) {
@@ -197,7 +247,7 @@ export async function resendPasswordResetOtp(
     const result = await passwordResetOtpService.resend(request.body.email);
     response.status(200).json({
       success: true,
-      message: "Mã OTP mới đã được gửi đến email của bạn.",
+      message: RESET_REQUEST_MESSAGE,
       data: result,
     });
   } catch (error) {

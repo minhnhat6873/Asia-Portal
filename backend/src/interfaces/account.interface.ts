@@ -107,6 +107,8 @@ export interface ResetAccountPasswordInput {
 }
 
 export interface AccountResponse {
+  /** Admin gốc's list only: a phone is linked for two-step sign-in. */
+  mfaEnabled?: boolean;
   id: string;
   name: string;
   username: string;

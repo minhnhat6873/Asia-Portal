@@ -15,7 +15,10 @@ import { getAdminSession, setAdminSession } from "@/lib/adminSession";
 import {
   getAdminRoleLabel,
   loginAdmin,
+  type AdminMfaChallenge,
+  type AuthenticatedAdmin,
 } from "@/features/admin/login/auth.service";
+import MfaStep from "@/features/admin/login/MfaStep";
 import { ApiError } from "@/services/api";
 import AuthFrame from "@/features/admin/auth/AuthFrame";
 import { showToast } from "@/features/admin/auth/notify";
@@ -40,6 +43,8 @@ function LoginScreen() {
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(true);
   const [isLoading, setIsLoading] = useState(false);
+  // Password accepted: step 2 asks for the authenticator code.
+  const [challenge, setChallenge] = useState<AdminMfaChallenge | null>(null);
   const [errors, setErrors] = useState<{
     identifier?: string;
     password?: string;
@@ -63,30 +68,12 @@ function LoginScreen() {
 
     setIsLoading(true);
     try {
-      const admin = await loginAdmin({
+      setChallenge(await loginAdmin({
         username: identifier.trim(),
         password,
         rememberMe,
-      });
-      setAdminSession({
-        id: admin.id,
-        email: admin.email,
-        fullName: admin.name,
-        phone: admin.phone,
-        status: admin.status,
-        role: getAdminRoleLabel(admin.role),
-        permissions: admin.permissions,
-        avatar: admin.avatar,
-      });
-      showToast(
-        "Đăng nhập thành công!",
-        "Chào mừng bạn quay lại cổng thông tin nội bộ Asia F&B.",
-        "success",
-      );
-      // No router.refresh() here: it refreshed the login page itself and could cancel this
-      // navigation, leaving the person on the login form with no message. No server code
-      // reads the cookies, so there is nothing to refresh.
-      router.replace(getAdminLandingPath(getAdminSession()));
+      }));
+      setPassword("");
     } catch (error) {
       const message =
         error instanceof ApiError
@@ -98,6 +85,32 @@ function LoginScreen() {
       setIsLoading(false);
     }
   };
+
+  /** Both steps passed: the session cookies are set, enter the portal. */
+  const finishSignIn = (admin: AuthenticatedAdmin) => {
+    setAdminSession({
+      id: admin.id,
+      email: admin.email,
+      fullName: admin.name,
+      phone: admin.phone,
+      status: admin.status,
+      role: getAdminRoleLabel(admin.role),
+      permissions: admin.permissions,
+      avatar: admin.avatar,
+    });
+    showToast(
+      "Đăng nhập thành công!",
+      "Chào mừng bạn quay lại cổng thông tin nội bộ Asia F&B.",
+      "success",
+    );
+    // No router.refresh() here: it refreshed the login page itself and could cancel this
+    // navigation, leaving the person on the login form with no message. No server code
+    // reads the cookies, so there is nothing to refresh.
+    router.replace(getAdminLandingPath(getAdminSession()));
+  };
+
+  if (challenge) return <MfaStep challenge={challenge} onBack={() => setChallenge(null)} onSignedIn={finishSignIn} />;
+
   return (
     <div className="mx-auto w-full max-w-lg animate-auth-in">
       <div className={CARD}>

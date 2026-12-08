@@ -85,7 +85,12 @@ async function buildActiveAdmin(accountId: string, scope: "admin" | "user" = "ad
 }
 
 export function createAuthService(scope: "admin" | "user") { return {
-  async login(data: LoginInput, clientInfo: SessionClientInfo = {}) {
+  /**
+   * Password step only: checks username and password (with the wrong-password guard) and
+   * returns the account. The admin portal then asks for the authenticator code
+   * (admin-mfa.service.ts) before any session exists.
+   */
+  async verifyPassword(data: Pick<LoginInput, "username" | "password">) {
     const account = await adminAccountRepository.findByUsernameWithPassword(data.username);
     // Any account may sign in to the user portal: one person has one company email, so
     // admins use the same account there with user-level access. Only the admin portal
@@ -101,7 +106,6 @@ export function createAuthService(scope: "admin" | "user") { return {
     loginGuardService.assertMayTry(account);
     const passwordMatches = await bcrypt.compare(data.password, account.password);
     if (!passwordMatches) await loginGuardService.recordFailure(account);
-    await loginGuardService.clear(account);
 
     if (account.status === "pending") {
       throw new AppError(403, "Tài khoản đang chờ admin phê duyệt");
@@ -115,15 +119,29 @@ export function createAuthService(scope: "admin" | "user") { return {
       throw new AppError(403, "Tài khoản chưa được cấp quyền vào trang quản trị");
     }
 
-    const admin = await buildActiveAdmin(account._id.toString(), scope);
+    await loginGuardService.clear(account);
+    return { id: account._id.toString(), email: account.email as string, authVersion: (account.authVersion ?? 0) as number };
+  },
+
+  /**
+   * Password + session in one go. The user portal signs in this way. The admin portal
+   * must not: its login route goes through admin-mfa.service.ts (password, then code).
+   */
+  async login(data: LoginInput, clientInfo: SessionClientInfo = {}) {
+    const account = await this.verifyPassword(data);
+    return this.issueSession(account.id, account.authVersion, Boolean(data.rememberMe), clientInfo);
+  },
+
+  /** Opens a session (cookies' tokens) for an account that passed every sign-in step. */
+  async issueSession(accountId: string, version: number, rememberMe: boolean, clientInfo: SessionClientInfo = {}) {
+    const admin = await buildActiveAdmin(accountId, scope);
     const sid = randomUUID();
-    const version = account.authVersion ?? 0;
-    const expiresAt = new Date(Date.now() + (data.rememberMe ? AUTH_REMEMBER_LIFETIME_MS : 10 * 60 * 60 * 1000));
+    const expiresAt = new Date(Date.now() + (rememberMe ? AUTH_REMEMBER_LIFETIME_MS : 10 * 60 * 60 * 1000));
     const token = createAccessToken(admin, sid, version, scope);
     const refreshToken = createRefreshToken(admin.id, sid, version, expiresAt, undefined, undefined, scope);
     await authSessionRepository.create({
       sessionId: sid, accountId: admin.id, authVersion: version,
-      persistent: Boolean(data.rememberMe), expiresAt, refreshHash: hashToken(refreshToken),
+      persistent: rememberMe, expiresAt, refreshHash: hashToken(refreshToken),
       ...describeSessionClient(clientInfo), lastSeenAt: new Date(),
     });
 

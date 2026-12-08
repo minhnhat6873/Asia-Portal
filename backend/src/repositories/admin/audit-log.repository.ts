@@ -12,6 +12,11 @@ export const auditLogRepository = {
     return AuditLogModel.find(filter).sort({ createdAt: -1 }).skip(skip).limit(limit).lean();
   },
 
+  /** Newest first: what happened to one record (e.g. an account's two-step sign-in). */
+  findForEntity(entityId: string, actions: readonly string[], limit: number) {
+    return AuditLogModel.find({ entityId, action: { $in: actions } }).sort({ createdAt: -1 }).limit(limit).lean();
+  },
+
   count(filter: QueryFilter<AuditLog>) {
     return AuditLogModel.countDocuments(filter);
   },

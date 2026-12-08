@@ -1,3 +1,4 @@
+import { RESET_REQUEST_MESSAGE } from "../../utils/otp/reset-privacy";
 import type { Request, Response, NextFunction } from "express";
 import { userAuthService } from "../../services/user/auth.service";
 import { userAuthOtpService } from "../../services/user/auth-otp.service";
@@ -48,9 +49,9 @@ export function userOtpAction(purpose: UserOtpPurpose, action: "start" | "resend
       const { email, code, password } = request.body;
       if (action === "start") {
         const data = await userAuthOtpService.start(email, purpose, purpose === "register" ? request.body : undefined);
-        response.status(202).json({ success: true, message: "Nếu thông tin hợp lệ, mã xác thực sẽ được gửi đến email của bạn.", data });
+        response.status(purpose === "reset" ? 200 : 202).json({ success: true, message: purpose === "reset" ? RESET_REQUEST_MESSAGE : "Nếu thông tin hợp lệ, mã xác thực sẽ được gửi đến email của bạn.", data });
       } else if (action === "resend") {
-        response.json({ success: true, data: await userAuthOtpService.resend(email, purpose) });
+        response.json({ success: true, ...(purpose === "reset" ? { message: RESET_REQUEST_MESSAGE } : {}), data: await userAuthOtpService.resend(email, purpose) });
       } else if (action === "verify") {
         await userAuthOtpService.verify(email, purpose, code);
         response.json({ success: true, message: purpose === "register" ? "Đăng ký thành công. Tài khoản đang chờ admin phê duyệt." : "Mã xác thực hợp lệ." });

@@ -179,6 +179,7 @@ it("handles old sessions without device metadata without inventing a device or l
   expect(result.items[0]).toMatchObject({ browser: "Chưa xác định", operatingSystem: "Chưa xác định", ipAddress: null });
 });
 it("records device/IP hints during login without trusting invalid IP values", async () => {
+  jest.spyOn(adminAccountRepository, "clearLoginGuard").mockResolvedValue({} as never);
   jest.spyOn(adminAccountRepository, "findByUsernameWithPassword").mockResolvedValue({ ...accounts.get(managerId), password: "$2b$04$fixture" } as never);
   const bcrypt = (await import("bcryptjs")).default;
   jest.spyOn(bcrypt, "compare").mockImplementation(async () => true);

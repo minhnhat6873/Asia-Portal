@@ -2,6 +2,24 @@ import Joi from "joi";
 import { newPasswordSchema } from "./password.validate";
 import { accountEmailSchema } from "./account.validate";
 
+const mfaCode = Joi.string().trim().max(20).required()
+  .messages({ "string.empty": "Vui lòng nhập mã xác thực.", "any.required": "Vui lòng nhập mã xác thực.", "string.max": "Mã xác thực không hợp lệ." });
+const deviceName = Joi.string().trim().allow("").max(60).messages({ "string.max": "Tên điện thoại tối đa 60 ký tự." });
+
+export const mfaVerifySchema = Joi.object({
+  challengeToken: Joi.string().max(200).required().messages({ "any.required": "Phiên xác thực đã hết hạn. Vui lòng đăng nhập lại." }),
+  code: mfaCode,
+  deviceName,
+});
+
+/** Password + a current code: changing the phone, or new recovery codes. */
+export const mfaOwnerCheckSchema = Joi.object({
+  password: Joi.string().max(100).required().messages({ "string.empty": "Vui lòng nhập mật khẩu.", "any.required": "Vui lòng nhập mật khẩu." }),
+  code: mfaCode,
+});
+
+export const mfaPhoneConfirmSchema = Joi.object({ code: mfaCode, deviceName });
+
 export const loginSchema = Joi.object({
   // Only presence is checked: a wrong format answers like a wrong password.
   username: Joi.string().trim().lowercase().max(150).required()

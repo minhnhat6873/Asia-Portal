@@ -73,8 +73,8 @@ export default function NewsDetailPage({ id }: { id: string }) {
         </div>
       ) : item ? <NewsArticle item={item} latest={latest} related={related} /> : (
         <div className="mx-auto max-w-4xl px-4 py-24 text-center">
-          <h1 role="alert" className="text-2xl font-black text-slate-900">{error}</h1>
-          <Link href="/user/news" className="mt-5 inline-block rounded-full bg-emerald-700 px-5 py-3 font-bold text-white">Quay lại danh sách</Link>
+          <h1 role="alert" className="text-2xl font-black text-news-navy">{error}</h1>
+          <Link href="/user/news" className="mt-5 inline-block rounded-full bg-news-green px-5 py-3 font-bold text-white">Quay lại danh sách</Link>
         </div>
       )}
       <Footer />

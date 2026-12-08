@@ -15,7 +15,8 @@ import { authSessionRepository } from "../src/repositories/admin/auth-session.re
 import { permissionGroupRepository } from "../src/repositories/admin/permission-group.repository";
 import { adminEmployeeRepository } from "../src/repositories/admin/employee.repository";
 import { requireAdminAuth } from "../src/middlewares/auth.middleware";
-import { login as adminLogin, refreshLogin as adminRefresh } from "../src/controllers/admin/auth.controller";
+import { login as adminLogin, refreshLogin as adminRefresh, verifyMfaLogin } from "../src/controllers/admin/auth.controller";
+import { currentCode, useMemoryMfa } from "./helpers/admin-mfa-memory";
 import { loginUser, currentUser, refreshUser, USER_ACCESS_COOKIE, USER_REFRESH_COOKIE } from "../src/controllers/user/auth.controller";
 import { globalErrorHandler } from "../src/middlewares/error.middleware";
 import { AUTH_COOKIE_NAME, AUTH_REFRESH_COOKIE_NAME } from "../src/config/auth.config";
@@ -29,14 +30,16 @@ const account = { _id: id, name: "Test", email: "test@asiafnb.com", phone: "0901
 const sessions = new Map<string, AuthSession>();
 let server: Server, url: string;
 const previousSecret = process.env.JWT_SECRET;
+const previousOtpSecret = process.env.OTP_SECRET;
 
 beforeAll(async () => {
   process.env.JWT_SECRET = "user-auth-scope-test-only-secret";
+  process.env.OTP_SECRET = "user-auth-scope-otp-test-only-secret";
   account.password = await bcrypt.hash(password, 4);
   const app = express();
   app.use(express.json(), cookieParser());
   app.post("/user/login", loginUser); app.get("/user/me", currentUser); app.post("/user/refresh", refreshUser);
-  app.post("/admin/login", adminLogin); app.post("/admin/refresh", adminRefresh);
+  app.post("/admin/login", adminLogin); app.post("/admin/mfa/verify", verifyMfaLogin); app.post("/admin/refresh", adminRefresh);
   app.get("/admin/protected", requireAdminAuth, (_req, res) => res.json({ success: true }));
   app.use(globalErrorHandler);
   server = app.listen(0, "127.0.0.1");
@@ -45,9 +48,9 @@ beforeAll(async () => {
 });
 beforeEach(() => {
   account.role = "admin"; account.status = "active"; account.authVersion = 0; sessions.clear();
+  useMemoryMfa();
   jest.spyOn(adminAccountRepository, "findByUsernameWithPassword").mockImplementation(() => Promise.resolve({ ...account }) as never);
   // Wrong-password bookkeeping (covered in login-guard.test.ts).
-  jest.spyOn(adminAccountRepository, "resetStaleLoginGuard").mockResolvedValue({} as never);
   jest.spyOn(adminAccountRepository, "addLoginFailure").mockResolvedValue({ loginGuard: { count: 1, level: 0 } } as never);
   jest.spyOn(adminAccountRepository, "clearLoginGuard").mockResolvedValue({} as never);
   jest.spyOn(adminAccountRepository, "findActiveById").mockImplementation(() => Promise.resolve(account.status === "active" ? { ...account } : null) as never);
@@ -71,6 +74,7 @@ afterEach(() => jest.restoreAllMocks());
 afterAll(async () => {
   await new Promise<void>((resolve, reject) => server.close((error) => error ? reject(error) : resolve()));
   if (previousSecret === undefined) delete process.env.JWT_SECRET; else process.env.JWT_SECRET = previousSecret;
+  if (previousOtpSecret === undefined) delete process.env.OTP_SECRET; else process.env.OTP_SECRET = previousOtpSecret;
 });
 
 const call = (path: string, method = "GET", cookie = "", body?: object) => fetch(`${url}${path}`, {
@@ -116,7 +120,12 @@ it("rejects user-portal tokens in the admin portal, even for an admin account", 
 });
 
 it("rejects admin-portal tokens in the user portal", async () => {
-  const response = await call("/admin/login", "POST", "", credentials);
+  // Admin portal: password, then the authenticator code (first time: link a phone).
+  const step1 = await call("/admin/login", "POST", "", credentials);
+  expect(step1.status).toBe(200);
+  expect(step1.headers.getSetCookie()).toEqual([]);
+  const challenge = (await step1.json()).data;
+  const response = await call("/admin/mfa/verify", "POST", "", { challengeToken: challenge.challengeToken, code: currentCode(challenge.setup.secret) });
   expect(response.status).toBe(200);
   const access = cookieValue(response, AUTH_COOKIE_NAME);
   const refresh = cookieValue(response, AUTH_REFRESH_COOKIE_NAME);
