@@ -1,5 +1,7 @@
 # Xác thực cổng người dùng
 
+Mẫu chữ ký email được tải qua `GET /user/resources/email-signature` sau `requireUserAuth`. Không còn bản HTML trong `frontend/public`; URL tĩnh cũ cũng rewrite về endpoint có xác thực. Mẫu Excel nhập nhân viên thuộc `/admin/resources/employee-template`, yêu cầu phiên quản trị và quyền `employees:create`. Hai tài liệu được đóng gói trong image backend và không được cache ở client/proxy.
+
 Khôi phục mật khẩu: cùng quy tắc với cổng quản trị (giới hạn theo email, xem [auth-and-permissions.md](auth-and-permissions.md)). Mọi câu trả lời giống nhau dù email có tài khoản hay không. SMTP chạy độc lập với HTTP; gửi lỗi thì xóa đúng mã vừa tạo; sàn phản hồi 300 ms để giảm tín hiệu thời gian. Tác vụ gửi chưa có hàng đợi bền vững qua lần khởi động lại tiến trình.
 
 API riêng `/user/auth` giữ luồng quản trị `/admin/auth` hoạt động độc lập.

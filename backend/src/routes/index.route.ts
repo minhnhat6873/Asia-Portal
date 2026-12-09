@@ -20,6 +20,9 @@ import userMeetingRouter from "./user/meeting.route";
 import adminMeetingRouter from "./admin/meeting.route";
 import adminSiteSettingsRouter from "./admin/site-settings.route";
 import publicSiteSettingsRouter from "./user/site-settings.route";
+import userResourceRouter from "./user/resource.route";
+import adminResourceRouter from "./admin/resource.route";
+import { privateResourceHeaders } from "../middlewares/private-resource.middleware";
 import { securityConfig } from "../config/security.config";
 
 import userFeedbackRouter from "./user/feedback.route";
@@ -47,6 +50,7 @@ const authenticatedAdminLimiter = rateLimit({
 
 router.use("/health", healthRouter);
 router.use("/user/auth", userAuthRouter);
+router.use("/user/resources", userResourceRouter);
 // The whole portal is internal: every /user router except auth and site-settings (read by
 // the login screen) requires a signed-in account (requireUserAuth inside each router).
 router.use("/user/account", userAccountRouter);
@@ -58,8 +62,10 @@ router.use("/user/media", userMediaRouter);
 router.use("/user/meetings", userMeetingRouter);
 router.use("/user/site-settings", publicSiteSettingsRouter);
 router.use("/admin/auth", adminAuthRouter);
+router.use("/admin/resources", privateResourceHeaders);
 // Tất cả API /admin còn lại đều phải đi qua một cổng xác thực chung.
 router.use("/admin", requireAdminAuth, authenticatedAdminLimiter);
+router.use("/admin/resources", adminResourceRouter);
 router.use("/admin/feedback", adminFeedbackRouter);
 router.use("/admin/notifications", adminNotificationRouter);
 // HR manages vehicle requests; deleting a trip for good needs "vehicles:delete" as well.

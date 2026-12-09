@@ -109,7 +109,7 @@ Tín hiệu nằm trong bộ nhớ backend, nên chỉ đúng khi backend chạy
 Khi đã có chứng chỉ cho tên miền (ví dụ `asiafnb.vn`):
 
 1. Chép chứng chỉ vào `/etc/ssl/asia-portal/fullchain.pem` và `privkey.pem` (`chmod 600` cho `privkey.pem`), hoặc sửa đường dẫn trong file cấu hình.
-2. Dùng `deploy/nginx/asia-portal-https.conf` thay cho `asia-portal.conf`. Sửa `server_name` và các dòng `allow` cho đúng mạng thật (giữ đúng dải đang cho phép trên server). Cần nginx 1.25.1 trở lên cho `http2 on;` (`nginx -v`); bản cũ hơn thì dùng `listen 443 ssl http2;`.
+2. Dùng `deploy/nginx/asia-portal-https.conf` thay cho `asia-portal.conf`. Đây là cấu hình public chỉ nghe cổng 443, không còn giới hạn IP LAN: nhân viên ngoài công ty có thể truy cập bằng HTTPS. Firewall công ty chịu trách nhiệm chỉ cho IP Việt Nam tới cổng 443; phải chặn cả những đường truy cập vòng qua firewall đó. Sửa `server_name` và đường dẫn chứng chỉ cho đúng máy thật. Không chép đè cấu hình đang chạy nếu server đã có các tùy chỉnh riêng chưa được đối chiếu. Cần nginx 1.25.1 trở lên cho `http2 on;` (`nginx -v`); bản cũ hơn thì dùng `listen 443 ssl http2;`.
    ```bash
    sudo cp deploy/nginx/asia-portal-https.conf /etc/nginx/sites-available/asia-portal
    sudo nginx -t && sudo systemctl reload nginx
@@ -123,13 +123,15 @@ Khi đã có chứng chỉ cho tên miền (ví dụ `asiafnb.vn`):
    ```bash
    sudo docker compose --env-file frontend/.env up -d --force-recreate backend
    ```
-4. Mở cổng 443 nếu UFW đang bật (`sudo ufw allow from <dải mạng> to any port 443 proto tcp`).
+4. Cho phép HTTPS trên UFW theo đường truy cập thực tế. Nếu Ubuntu nhận trực tiếp IP Internet của khách qua DNAT, dùng `sudo ufw allow 443/tcp`, không giới hạn cổng web này vào subnet LAN. Nếu có reverse proxy phía trước thì giới hạn nguồn theo proxy thực tế. Giữ luật SSH riêng cho Mgmt/VPN được IT xác nhận; không mở SSH ra Internet. Đóng cổng 80 ở firewall công ty và UFW, đồng thời bỏ các site Nginx HTTP cũ/default đang được bật. Kiểm tra `sudo ufw status numbered` để xử lý cả luật cũ hoặc profile có chứa cổng 80; không xóa nhầm luật SSH. Chứng chỉ cần cấp/gia hạn bằng DNS-01 hoặc phương thức không phụ thuộc cổng 80 vì HTTP-01 không hoạt động khi cổng này bị chặn.
 5. Kiểm tra HTTP/2 (phải in ra `2`):
    ```bash
    curl -sI --http2 https://asiafnb.vn -o /dev/null -w '%{http_version}\n'
    ```
 
 Khi đã có HTTPS: hiện được thông báo ở góc màn hình (người dùng bật trong Cài đặt tài khoản), tính năng "Lấy vị trí hiện tại" khi đặt xe hoạt động, và HTTP/2 bỏ giới hạn 6 kết nối mỗi trang của trình duyệt.
+
+Kiểm tra từ mạng 4G/5G hoặc mạng nhà tại Việt Nam sau khi triển khai: mở URL HTTPS, đăng nhập bằng tài khoản thử và tải dữ liệu. Khi chưa đăng nhập, API nội bộ vẫn phải từ chối; bỏ giới hạn LAN của Nginx không bỏ xác thực/phân quyền của ứng dụng. Nếu vẫn nhận 403, xem cấu hình Nginx thực tế bằng `sudo nginx -T` và log firewall/access/error để xác định tầng từ chối. IP mà Nginx nhìn thấy có thể thay đổi nếu firewall/proxy dùng SNAT. Thay file trong repo chưa thay đổi cấu hình trên Ubuntu; mọi sửa đổi trên server cần qua `sudo nginx -t` trước khi reload.
 
 ## 5. Cập nhật
 

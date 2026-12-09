@@ -4,11 +4,12 @@ export const footerConfig = {
   description: "Asia F&B specializes in developing and distributing Vietnam-sourced food and beverage products worldwide. Bringing the Best of Vietnam to the World.",
   copyright: "Asia Food and Beverage Co., Ltd. All Rights Reserved.",
   addresses: [
-    { label: "Trụ sở chính", value: "Administrative Center Urban Area, No. 2 Street No. 3, Khu Phố Nhị Đồng 2, Dĩ An, Hồ Chí Minh 75306, Vietnam" },
+    { label: "Trụ sở chính", value: "Head Office: No. 2, Street No. 3,\nDi An Administrative Center Urban Area,\nNhi Dong 2 Quarter, Di An Ward,\nHo Chi Minh City" },
   ],
   contacts: [
-    { label: "Điện thoại", value: "(+84) 288 8899 247", href: "tel:+842888899247" },
-    { label: "CSKH", value: "1900 5189", href: "tel:19005189" },
+    { label: "Điện thoại", value: "(+84) 288 8899 247", href: "tel:+842888899247", icon: "phone" },
+    { label: "CSKH", value: "1900 5189", href: "tel:19005189", icon: "support" },
+    { label: "Email", value: "cs@asiafnb.com", href: "mailto:cs@asiafnb.com", icon: "email" },
   ],
   social: [
     { label: "Facebook", href: "", color: "bg-blue-700", mark: "f" },

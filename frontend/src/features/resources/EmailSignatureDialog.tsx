@@ -44,7 +44,7 @@ export default function EmailSignatureDialog() {
           <button type="button" aria-label="Đóng mẫu chữ ký email" onClick={() => setIsOpen(false)} className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-slate-500 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-emerald-600"><X aria-hidden="true" size={20} /></button>
         </header>
         {isOpen && <iframe
-          src="/assets/email-signature/Chu_ky_email_AChau.html"
+          src="/backend-api/user/resources/email-signature"
           title="Chữ ký email Á Châu và hướng dẫn cài đặt Outlook"
           className="min-h-0 w-full flex-1 border-0 bg-slate-50"
         />}
