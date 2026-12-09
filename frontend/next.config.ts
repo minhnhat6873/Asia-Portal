@@ -54,6 +54,15 @@ const nextConfig: NextConfig = {
   },
   async rewrites() {
     return [
+      // Old bookmarks also pass through backend auth; no public copy remains.
+      {
+        source: "/Mau_nhap_nhan_vien_AsiaPortal.xlsx",
+        destination: `${backendApiUrl}/admin/resources/employee-template`,
+      },
+      {
+        source: "/assets/email-signature/Chu_ky_email_AChau.html",
+        destination: `${backendApiUrl}/user/resources/email-signature`,
+      },
       {
         source: "/backend-api/:path*",
         destination: `${backendApiUrl}/:path*`,

@@ -16,8 +16,29 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Asia Internal Portal",
-  description: "Cổng thông tin nội bộ Asia Food & Beverage co.ltd",
+  metadataBase: new URL("https://asiafnb.vn"),
+  title: "Asia Portal – Cổng thông tin nội bộ",
+  description: "Cổng thông tin dành cho nhân viên Asia Food & Beverage.",
+  openGraph: {
+    type: "website",
+    locale: "vi_VN",
+    url: "https://asiafnb.vn",
+    siteName: "Asia Portal",
+    title: "Asia Portal – Cổng thông tin nội bộ",
+    description: "Cổng thông tin dành cho nhân viên Asia Food & Beverage.",
+    images: [{
+      url: "/assets/images/asia-portal-share.png",
+      width: 1200,
+      height: 630,
+      alt: "Asia Portal – Asia Food & Beverage",
+    }],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Asia Portal – Cổng thông tin nội bộ",
+    description: "Cổng thông tin dành cho nhân viên Asia Food & Beverage.",
+    images: ["/assets/images/asia-portal-share.png"],
+  },
 };
 
 export default function RootLayout({

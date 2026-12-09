@@ -33,6 +33,7 @@ COPY package.json yarn.lock ./
 RUN yarn install --frozen-lockfile --production=true
 
 COPY --from=builder --chown=node:node /app/dist ./dist
+COPY --from=builder --chown=node:node /app/private-assets ./private-assets
 
 USER node
 

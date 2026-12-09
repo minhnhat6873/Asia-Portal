@@ -34,7 +34,7 @@ describe("employee Excel import validation", () => {
 
   it("uses text cells and custom date validation in the downloadable template", async () => {
     const workbook = new ExcelJS.Workbook();
-    const template = await readFile(path.resolve(__dirname, "../../frontend/public/Mau_nhap_nhan_vien_AsiaPortal.xlsx"));
+    const template = await readFile(path.resolve(__dirname, "../private-assets/Mau_nhap_nhan_vien_AsiaPortal.xlsx"));
     await workbook.xlsx.load(template as unknown as ExcelJS.Buffer);
     const sheet = workbook.getWorksheet("Nhập nhân viên")!;
     for (const address of ["G2", "H2"]) {
@@ -53,7 +53,7 @@ describe("employee Excel import validation", () => {
 
   it("accepts a completed copy of the actual downloadable template", async () => {
     const workbook = new ExcelJS.Workbook();
-    const template = await readFile(path.resolve(__dirname, "../../frontend/public/Mau_nhap_nhan_vien_AsiaPortal.xlsx"));
+    const template = await readFile(path.resolve(__dirname, "../private-assets/Mau_nhap_nhan_vien_AsiaPortal.xlsx"));
     await workbook.xlsx.load(template as unknown as ExcelJS.Buffer);
     const sheet = workbook.getWorksheet("Nhập nhân viên")!;
     row.forEach((value, index) => { sheet.getRow(2).getCell(index + 1).value = value; });
@@ -84,7 +84,7 @@ describe("employee Excel import validation", () => {
 
   it("preserves leading zeroes in numeric cells with an explicit zero format", async () => {
     const workbook = new ExcelJS.Workbook();
-    const template = await readFile(path.resolve(__dirname, "../../frontend/public/Mau_nhap_nhan_vien_AsiaPortal.xlsx"));
+    const template = await readFile(path.resolve(__dirname, "../private-assets/Mau_nhap_nhan_vien_AsiaPortal.xlsx"));
     await workbook.xlsx.load(template as unknown as ExcelJS.Buffer);
     const sheet = workbook.getWorksheet("Nhập nhân viên")!;
     row.forEach((value, index) => { sheet.getRow(2).getCell(index + 1).value = value; });

@@ -7,6 +7,8 @@ Tất cả endpoint đi qua middleware toàn cục tại `backend/index.ts`: Hel
 | Method | Path | Middleware route (ngoài global) | Controller | Service | Response data |
 | --- | --- | --- | --- | --- | --- |
 | GET | `/health` | — | inline | — | message trạng thái |
+| GET | `/user/resources/email-signature` | USER GATE, private/no-store | `servePrivateResource` | `privateResourceService.read` | HTML chữ ký email hiển thị trong iframe; response file trực tiếp, không bọc JSON |
+| GET | `/admin/resources/employee-template` | ADMIN GATE, `employees:create`, private/no-store | `servePrivateResource` | `privateResourceService.read` | file Excel mẫu nhập nhân viên dạng attachment; response file trực tiếp, không bọc JSON |
 | GET | `/user/employees` | USER GATE, validate query | user `getEmployees` | `userEmployeeService.getEmployees` | danh sách nhân viên + pagination; khách nhận 401 |
 | GET | `/user/employees/departments` | USER GATE | user `getDepartments` | `userEmployeeService.getDepartments` | `string[]` mã phòng có nhân viên active, chưa xóa; không phân trang |
 | GET | `/user/employees/:id` | USER GATE | user `getEmployeeById` | `userEmployeeService.getEmployeeById` | nhân viên |
