@@ -10,6 +10,7 @@ import { getPublicSiteSettings } from "@/services/site-settings.service";
 import UserSessionButton from "./UserSessionButton";
 import NotificationBell from "./NotificationBell";
 import NotificationSound from "./NotificationSound";
+import styles from "./Navbar.module.css";
 
 const navLinks = [
   { href: "/user", label: "Trang chủ" },
@@ -68,12 +69,12 @@ export default function Navbar() {
   }, [mobileOpen]);
 
   return (
-    <header className="sticky top-0 z-50 border-b border-gray-100 bg-white shadow-sm">
+    <header className={`sticky top-0 z-50 border-b border-gray-100 bg-white shadow-sm ${styles.header}`}>
       <div className="page-container">
-        <div className={`relative flex h-[88px] items-center gap-4 ${internalSystemsEnabled ? "" : "lg:grid lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]"}`}>
+        <div className={`${styles.bar} relative flex h-[88px] items-center gap-4 ${internalSystemsEnabled ? "" : "lg:grid lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]"}`}>
           <Link href="/user" className="flex w-fit shrink-0 items-center" onClick={closeMobileMenu}>
             <Image
-              src="/assets/images/asia-logo.png"
+              src="/assets/images/asia-logo.webp"
               alt="Asia Food & Beverage co.ltd"
               width={64}
               height={64}
@@ -88,6 +89,7 @@ export default function Navbar() {
                 <Link
                   key={link.href}
                   href={link.href}
+                  aria-current={isActive(link.href) ? "page" : undefined}
                   className={`relative whitespace-nowrap py-2 text-base font-medium transition-colors xl:text-[17px] ${
                     isActive(link.href) ? "font-semibold text-wana-green" : "text-gray-600 hover:text-wana-green"
                   }`}

@@ -94,6 +94,22 @@ test("an ended meeting cannot be cancelled and invalid ids are rejected", async 
   expect(repo.deleteById).not.toHaveBeenCalled();
 });
 
+test.each(["2026-10-28T02:00:00Z", "2026-10-28T02:30:00Z", "2026-10-28T03:00:00Z"])("owner cancellation is blocked at or after start: %s", async (now) => {
+  jest.setSystemTime(new Date(now));
+  const booking = stored(account.email);
+  repo.findById.mockResolvedValue(booking as never);
+  await expect(userMeetingBookingService.cancel(account, String(booking._id))).rejects.toMatchObject({ statusCode: 409 });
+  expect(repo.deleteById).not.toHaveBeenCalled();
+});
+
+test("owner can still cancel one second before the start", async () => {
+  jest.setSystemTime(new Date("2026-10-28T01:59:59Z"));
+  const booking = stored(account.email);
+  repo.findById.mockResolvedValue(booking as never);
+  repo.deleteById.mockResolvedValue(booking as never);
+  await expect(userMeetingBookingService.cancel(account, String(booking._id))).resolves.toMatchObject({ id: String(booking._id) });
+});
+
 test("reservation keys release at exactly 15 minutes and are isolated by day", () => {
   const booked = new Set(getReservationSlots(input.date, "09:00", "10:00"));
   expect(getReservationSlots(input.date, "10:15", "11:00").some((slot) => booked.has(slot))).toBe(false);

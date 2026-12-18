@@ -23,6 +23,7 @@ const ALL_RANKS = "Tất cả cấp bậc";
 const DEPARTMENT_FILTER_OPTIONS = [ALL_DEPARTMENTS, ...EMPLOYEE_DEPARTMENT_OPTIONS.map(({ value }) => value)];
 
 function EmployeesContent() {
+  const [reloadKey, setReloadKey] = useState(0);
   const router = useRouter();
   const searchParams = useSearchParams();
   const [search, setSearch] = useState(() => searchParams.get("search") ?? "");
@@ -99,14 +100,10 @@ function EmployeesContent() {
       }
     };
     void refreshEmployees();
-    window.addEventListener("focus", refreshEmployees);
-    document.addEventListener("visibilitychange", refreshEmployees);
     return () => {
       controller.abort();
-      window.removeEventListener("focus", refreshEmployees);
-      document.removeEventListener("visibilitychange", refreshEmployees);
     };
-  }, []);
+  }, [reloadKey]);
 
   useEffect(() => {
     const params = new URLSearchParams();
@@ -197,10 +194,10 @@ function EmployeesContent() {
         </p>
         <div className={`grid min-w-0 items-start gap-4 ${viewMode === "list" ? "xl:grid-cols-[minmax(0,1fr)_360px]" : ""}`}>
           <div className="min-w-0">
-            {error ? (
+            {error && allEmployees.length === 0 ? (
               <div className="rounded-xl border border-rose-100 bg-rose-50 px-5 py-12 text-center text-sm text-rose-700">
                 <p>{error}</p>
-                <button type="button" onClick={() => window.location.reload()} className="mt-3 font-bold underline">Thử lại</button>
+                <button type="button" onClick={() => { setIsLoading(true); setError(""); setReloadKey(key => key + 1); }} className="mt-3 font-bold underline">Thử lại</button>
               </div>
             ) : isLoading && allEmployees.length === 0 ? (
               <div className="rounded-xl border border-slate-100 bg-white py-20 text-center text-sm text-slate-400">Đang tải danh sách nhân viên...</div>

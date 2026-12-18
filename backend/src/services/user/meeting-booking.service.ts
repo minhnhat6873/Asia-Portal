@@ -69,14 +69,17 @@ export const userMeetingBookingService = {
     return toOwnBooking(stored);
   },
 
-  /** Only the person who booked can cancel, and only before the meeting ends. */
+  /** Only the person who booked can cancel, and only before the meeting starts. */
   async cancel(account: AuthenticatedAccount, bookingId: string) {
     if (!mongoose.isValidObjectId(bookingId)) throw new AppError(404, "Không tìm thấy lịch họp của bạn.");
     const booking = await meetingBookingRepository.findById(bookingId) as StoredBooking | null;
     if (!booking || booking.email?.trim().toLowerCase() !== account.email.trim().toLowerCase()) {
       throw new AppError(404, "Không tìm thấy lịch họp của bạn.");
     }
-    if (hasEnded(booking)) throw new AppError(409, "Cuộc họp đã kết thúc và không thể hủy.");
+    const now = getVietnamNow();
+    if (booking.date < now.date || (booking.date === now.date && compareTimes(booking.start, now.time) <= 0)) {
+      throw new AppError(409, "Cuộc họp đã bắt đầu, bạn không thể hủy lịch. Vui lòng liên hệ quản trị viên.");
+    }
 
     const deleted = await meetingBookingRepository.deleteById(bookingId, undefined, booking);
     if (!deleted) throw new AppError(409, "Lịch họp đã thay đổi hoặc bị xóa. Vui lòng tải lại.");

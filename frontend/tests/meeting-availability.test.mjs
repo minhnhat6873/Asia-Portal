@@ -1,9 +1,16 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { getAvailableMeetingDurations, getMeetingStartOptions } from '../src/lib/meetingSchedule.ts';
+import { canCancelMeeting, getAvailableMeetingDurations, getMeetingStartOptions } from '../src/lib/meetingSchedule.ts';
 
 const now = new Date('2026-10-27T00:00:00Z');
 const booking = { roomId: 'room-01', date: '2026-10-27', start: '09:00', end: '10:00' };
+
+test('cancellation is allowed only before the meeting starts in Vietnam time', () => {
+  assert.equal(canCancelMeeting(booking, new Date('2026-10-27T01:59:59Z')), true);
+  assert.equal(canCancelMeeting(booking, new Date('2026-10-27T02:00:00Z')), false);
+  assert.equal(canCancelMeeting(booking, new Date('2026-10-27T02:30:00Z')), false);
+  assert.equal(canCancelMeeting(booking, new Date('2026-10-27T03:00:00Z')), false);
+});
 const durations = (start, entries = [booking], room = 'room-01', date = booking.date) => getAvailableMeetingDurations(start, date, room, entries);
 
 test('a 09:00–10:00 booking blocks overlapping starts and the 15-minute gap', () => {

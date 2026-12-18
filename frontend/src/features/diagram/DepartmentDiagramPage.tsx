@@ -107,8 +107,7 @@ export default function DepartmentDiagramPage({ department, employeeDepartments 
           filterDepartments.map((employeeDepartment) =>
             getPublicEmployees(
               { department: employeeDepartment, page: 1, limit: 100, sort: "latest" },
-              controller.signal,
-            ),
+              controller.signal,            ),
           ),
         );
         const remainingPages = await Promise.all(
@@ -123,8 +122,7 @@ export default function DepartmentDiagramPage({ department, employeeDepartments 
                     limit: 100,
                     sort: "latest",
                   },
-                  controller.signal,
-                ),
+                  controller.signal,                ),
             ),
           ),
         );
@@ -135,13 +133,12 @@ export default function DepartmentDiagramPage({ department, employeeDepartments 
         const totalPages = Math.ceil(total / PAGE_LIMIT);
         const start = (page - 1) * PAGE_LIMIT;
 
+        if (controller.signal.aborted) return;
         setEmployees(allEmployees.slice(start, start + PAGE_LIMIT));
         setPagination({ page, limit: PAGE_LIMIT, total, totalPages });
         setError("");
       } catch (requestError: unknown) {
-        if (requestError instanceof DOMException && requestError.name === "AbortError") return;
-        setEmployees([]);
-        setPagination(emptyPagination);
+        if (controller.signal.aborted) return;
         setError(requestError instanceof Error ? requestError.message : "Không thể tải danh sách nhân viên");
       } finally {
         if (!controller.signal.aborted) setIsLoading(false);
@@ -176,7 +173,7 @@ export default function DepartmentDiagramPage({ department, employeeDepartments 
         </header>
 
         <div className="mt-7">
-          {error ? (
+          {error && employees.length === 0 ? (
             <div className="rounded-2xl border border-rose-100 bg-rose-50 px-5 py-14 text-center text-sm text-rose-700">
               <p>{error}</p>
               <button type="button" onClick={retry} className="mt-4 inline-flex items-center gap-2 rounded-full bg-white px-4 py-2 font-bold text-rose-700 shadow-sm transition-colors hover:bg-rose-100">

@@ -44,7 +44,7 @@ export default function AccountMenu() {
       <button type="button" onClick={() => setIsOpen((open) => !open)} className="flex items-center gap-2 rounded-xl px-2 py-1.5 text-left hover:bg-slate-100">
       <span className="relative flex h-9 w-9 shrink-0 overflow-hidden rounded-full">
         <Image
-          src="/assets/images/asia-logo.png"
+          src="/assets/images/asia-logo.webp"
           alt="Asia F&B Beverage"
           fill
           sizes="36px"

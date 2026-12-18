@@ -165,13 +165,12 @@ export default function NewsSection({ preview = false }: Props) {
         // Up to 3 highlights; the server fills missing places with the newest posts.
         getPublicMedia({ limit: 3, featured: true }, signal),
       ]);
+      if (signal?.aborted) return;
       setNews(result.items);
       setFeaturedNews(featuredResult.items);
       setLoadError(null);
     } catch (error) {
       if (!signal?.aborted) {
-        setNews([]);
-        setFeaturedNews([]);
         setLoadError(error instanceof Error ? error.message : "Không thể tải tin tức.");
       }
     } finally {
@@ -182,10 +181,7 @@ export default function NewsSection({ preview = false }: Props) {
   useEffect(() => {
     const controller = new AbortController();
     queueMicrotask(() => void loadNews(controller.signal));
-    const refresh = () => { if (document.visibilityState === "visible") void loadNews(controller.signal); };
-    const timer = window.setInterval(refresh, 60_000);
-    window.addEventListener("focus", refresh);
-    return () => { controller.abort(); window.clearInterval(timer); window.removeEventListener("focus", refresh); };
+    return () => controller.abort();
   }, [loadNews]);
 
   const filtered = news.filter(
@@ -225,7 +221,7 @@ export default function NewsSection({ preview = false }: Props) {
         {!preview && (
           <div className="relative mb-8 h-56 w-full overflow-hidden sm:h-64 xl:h-75">
             <Image
-              src="/assets/images/truyenthong1.png"
+              src="/assets/images/truyenthong1.webp"
               alt="Tin tức và truyền thông"
               fill
               priority

@@ -64,18 +64,33 @@ describe("email to HR for a new request", () => {
   });
 });
 
-describe("request still waiting after its departure time", () => {
-  it("emails every vehicle manager, even those with the site open", async () => {
+describe("request nobody handled yet", () => {
+  it("10 minutes before departure: emails every vehicle manager, even those with the site open", async () => {
     const close = openAdmin("hr-a");
-    await vehicleNotifier.emailHrPendingOverdue(trip);
+    await vehicleNotifier.emailHrPendingSoon(trip);
     expect(emailService.sendNotice).toHaveBeenCalledTimes(2);
-    expect(emailService.sendNotice).toHaveBeenCalledWith("b@asiafnb.com", expect.objectContaining({ heading: "Yêu cầu đặt xe đã quá giờ đi 5 phút mà chưa được xử lý" }));
+    expect(emailService.sendNotice).toHaveBeenCalledWith("b@asiafnb.com", expect.objectContaining({ subject: "[Sắp đến giờ đi] Yêu cầu đặt xe chưa được xử lý - Nguyễn Văn An (10:00 25/11/2026)", heading: "Yêu cầu đặt xe sắp đến giờ đi mà chưa được xử lý" }));
     close();
+  });
+
+  it("5 minutes after departure: emails the requester only, without a car row", async () => {
+    await vehicleNotifier.emailRequesterPendingOverdue({ ...trip, forOther: true, forOtherName: "Hoàng Thị E", forOtherPhone: "0987654321" } as StoredVehicleBooking);
+    expect(emailService.sendNotice).toHaveBeenCalledTimes(1);
+    const [to, notice] = jest.mocked(emailService.sendNotice).mock.calls[0]!;
+    expect(to).toBe("an@asiafnb.com");
+    expect(notice).toMatchObject({ subject: "Yêu cầu đặt xe lúc 10:00 25/11/2026 chưa được HR xử lý", intro: expect.stringContaining("quá giờ đi 5 phút") });
+    expect(notice.rows).toEqual([["Đặt giúp cho", "Hoàng Thị E · 0987654321"], ["Mục đích", "Đón/đưa khách"], ["Khách hàng", "Công ty ABC"], ["Giờ đi", "10:00 25/11/2026"], ["Điểm đón", "Văn phòng"], ["Điểm đến", "Sân bay"]]);
+  });
+
+  it("the departure reminder says how many minutes are really left", async () => {
+    jest.setSystemTime(trip.departAt.getTime() - 7.5 * 60_000);
+    await vehicleNotifier.toRequester(trip, "vehicle-reminder");
+    expect(notificationRepository.replaceForAccounts).toHaveBeenCalledWith(["u1"], expect.objectContaining({ title: "Chuyến xe khởi hành sau 8 phút" }));
   });
 
   it("tells the requester on the website to contact HR", async () => {
     await vehicleNotifier.toRequester(trip, "vehicle-pending-overdue");
-    expect(notificationRepository.insertForAccounts).toHaveBeenCalledWith(["u1"], expect.objectContaining({
+    expect(notificationRepository.replaceForAccounts).toHaveBeenCalledWith(["u1"], expect.objectContaining({
       type: "vehicle-pending-overdue", title: "Yêu cầu đặt xe của bạn chưa được HR xử lý",
       message: expect.stringContaining("vui lòng liên hệ HR"),
     }));
@@ -120,11 +135,13 @@ describe("requester whose account was deleted or locked", () => {
   it("gets no web notice and no email any more", async () => {
     jest.mocked(adminAccountRepository.findActiveById).mockResolvedValue(null);
     await vehicleNotifier.toRequester(trip, "vehicle-reminder");
+    await vehicleNotifier.emailRequesterPendingOverdue(trip);
     await vehicleNotifier.emailRequesterArranged(trip, null);
     await vehicleNotifier.emailRequesterVehicleChange(trip);
     await vehicleNotifier.emailRequesterCancelled(trip);
     await vehicleNotifier.emailRequesterChange(trip, { at: new Date(), by: { accountId: "h1", name: "HR", email: "hr@asiafnb.com" }, reason: "Đổi giờ", items: [] });
     expect(notificationRepository.insertForAccounts).not.toHaveBeenCalled();
+    expect(notificationRepository.replaceForAccounts).not.toHaveBeenCalled();
     expect(emailService.sendNotice).not.toHaveBeenCalled();
   });
 });

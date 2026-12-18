@@ -7,7 +7,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Navbar from "@/components/layout/Navbar";
 import Footer from "@/components/layout/Footer";
-import { getAvailableMeetingDurations, getFutureMeetingTimes, getMeetingStartOptions, getNextMeetingSlot, getVietnamBookingNow } from "@/lib/meetingSchedule";
+import { canCancelMeeting, getAvailableMeetingDurations, getFutureMeetingTimes, getMeetingStartOptions, getNextMeetingSlot, getVietnamBookingNow } from "@/lib/meetingSchedule";
 import { ApiError } from "@/services/api";
 import MeetingDepartmentSelect from "@/components/ui/MeetingDepartmentSelect";
 import { bookMeeting, cancelMyBooking, getMeetingBookings } from "@/services/meeting.service";
@@ -23,8 +23,8 @@ type Booking = MeetingBooking & {
 };
 
 const rooms = [
-  { id: "room-01" as const, name: "Phòng 1", floor: "Tầng 1", capacity: 12, image: "/assets/images/Phonghop1.jpg" },
-  { id: "room-02" as const, name: "Phòng 2", floor: "Tầng 1", capacity: 6, image: "/assets/images/phonghop2.jpg" },
+  { id: "room-01" as const, name: "Phòng 1", floor: "Tầng 1", capacity: 12, image: "/assets/images/Phonghop1.webp" },
+  { id: "room-02" as const, name: "Phòng 2", floor: "Tầng 1", capacity: 6, image: "/assets/images/phonghop2.webp" },
 ];
 
 function todayLocal() {
@@ -67,7 +67,7 @@ function printBookingTable(list: Booking[], scope: PrintScope, orientation: Prin
   const reportEnd = formatDate(sortedBookings.at(-1)?.date ?? todayLocal());
   const reportDate = scope === "today" ? reportStart : `${reportStart} - ${reportEnd}`;
   const title = `Lịch đặt phòng họp${scope === "today" ? " hôm nay" : ""}`;
-  const logoUrl = new URL("/assets/images/asia-logo.png", window.location.origin).href;
+  const logoUrl = new URL("/assets/images/asia-logo.webp", window.location.origin).href;
   const pageUrl = window.location.href;
   const rows = sortedBookings.map((booking, index) => `
     <tr>
@@ -490,7 +490,7 @@ export default function MeetingPage({ scheduleOnly = false }: { scheduleOnly?: b
   };
 
   const cancelBooking = (booking: Booking) => {
-    if (isSubmitting || cancellingBooking.current || !booking.isMine) return;
+    if (isSubmitting || cancellingBooking.current || !booking.isMine || !canCancelMeeting(booking)) return;
     setPendingCancellation(booking);
     setCancellationError("");
   };
@@ -602,7 +602,7 @@ export default function MeetingPage({ scheduleOnly = false }: { scheduleOnly?: b
                         <div className="min-w-0 xl:border-l xl:border-slate-200 xl:px-7"><span className="flex h-12 w-12 items-center justify-center rounded-full bg-slate-100 text-slate-600"><UserRound size={23} /></span><p className="mt-3 text-xs font-extrabold uppercase tracking-wide text-slate-500">Người đặt</p><p className="mt-1 truncate text-base font-extrabold text-slate-950" title={booking.organizer}>{booking.organizer}</p></div>
                         <div className="min-w-0 xl:border-l xl:border-slate-200 xl:px-7"><span className="flex h-12 w-12 items-center justify-center rounded-full bg-sky-50 text-sky-600"><Mail size={23} /></span><p className="mt-3 text-xs font-extrabold uppercase tracking-wide text-slate-500">Email đã đặt</p><p className="mt-1 truncate text-base font-extrabold text-slate-950" title={booking.email || "Email chưa được lưu"}>{booking.email || "Email chưa được lưu"}</p></div>
                       </section>
-                      {booking.isMine ? <div className="xl:border-l xl:border-slate-200 xl:pl-8"><button type="button" disabled={isSubmitting} onClick={() => cancelBooking(booking)} className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-rose-300 bg-rose-50 px-5 py-3 text-base font-extrabold text-rose-600 transition-colors hover:bg-rose-100 hover:text-rose-700 disabled:cursor-wait disabled:opacity-60"><Trash2 size={20} />Hủy lịch</button></div> : null}
+                      {booking.isMine && canCancelMeeting(booking) ? <div className="xl:border-l xl:border-slate-200 xl:pl-8"><button type="button" disabled={isSubmitting} onClick={() => cancelBooking(booking)} className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-rose-300 bg-rose-50 px-5 py-3 text-base font-extrabold text-rose-600 transition-colors hover:bg-rose-100 hover:text-rose-700 disabled:cursor-wait disabled:opacity-60"><Trash2 size={20} />Hủy lịch</button></div> : null}
                     </div>
                   </article>;
                 })}
@@ -771,7 +771,7 @@ function BookedScheduleDashboard({
             <DashboardFilter label="Phòng ban"><select aria-label="Phòng ban" value={departmentFilter} onChange={(event) => onDepartmentFilterChange(event.target.value)} className="h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-700 outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100"><option value="all">Tất cả phòng ban</option>{departments.map((department) => <option key={department} value={department}>{department}</option>)}</select></DashboardFilter>
             <button type="button" title="Đặt lại bộ lọc" aria-label="Đặt lại bộ lọc" onClick={() => { onSearchChange(""); onRoomFilterChange("all"); onDepartmentFilterChange("all"); }} className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-slate-200 text-[#08723d] hover:bg-emerald-50 focus-visible:outline-2 focus-visible:outline-emerald-500"><RotateCcw size={16} /></button>
           </div>
-        </div><div className="overflow-x-auto"><table className="w-full min-w-[920px] border-collapse text-center text-sm"><thead className="bg-[#f3f7fc] text-[#3d527a]"><tr>{["Tiêu đề", "Người đặt", "Phòng ban", "Ngày & giờ", "Email", "Phòng họp", "Số người", "Trạng thái", ...(tableScope === "active" ? ["Thao tác"] : [])].map((heading) => <th key={heading} className="border border-[#e0e9f4] px-4 py-3 font-bold">{heading}</th>)}</tr></thead><tbody>{tableBookings.length ? tableBookings.map((booking) => { const status = statusFor(booking); return <tr key={booking.id} className="text-[#36517c]"><td className="border border-[#e8eef6] px-4 py-3 font-bold text-[#253d67]">{booking.title}</td><td className="border border-[#e8eef6] px-4 py-3">{booking.organizer}</td><td className="border border-[#e8eef6] px-4 py-3">{booking.department}</td><td className="border border-[#e8eef6] px-4 py-3 leading-5">{formatDate(booking.date)}<br />{booking.start} - {booking.end}</td><td className="border border-[#e8eef6] px-4 py-3">{booking.email}</td><td className="border border-[#e8eef6] px-4 py-3">{booking.displayRoom ?? rooms.find((room) => room.id === booking.roomId)?.name}</td><td className="border border-[#e8eef6] px-4 py-3">{booking.attendees}</td><td className="border border-[#e8eef6] px-4 py-3"><span className={`inline-flex rounded px-2.5 py-1 font-bold ${statusStyle(status)}`}>{status}</span></td>{tableScope === "active" ? <td className="border border-[#e8eef6] px-4 py-3">{booking.isMine ? <button type="button" onClick={() => onCancel(booking)} className="rounded border border-[#ff8490] px-3 py-1.5 text-xs font-bold text-[#f04754] hover:bg-rose-50">Hủy lịch</button> : <span className="text-xs text-[#9aa9bf]">—</span>}</td> : null}</tr>; }) : <tr><td colSpan={tableScope === "active" ? 9 : 8} className="border border-[#e8eef6] px-4 py-12 text-center text-base text-[#7a8ba6]">{tableScope === "history" ? "Chưa có lịch sử cuộc họp." : "Không có lịch họp đang hoạt động."}</td></tr>}</tbody></table></div></section> : null}
+        </div><div className="overflow-x-auto"><table className="w-full min-w-[920px] border-collapse text-center text-sm"><thead className="bg-[#f3f7fc] text-[#3d527a]"><tr>{["Tiêu đề", "Người đặt", "Phòng ban", "Ngày & giờ", "Email", "Phòng họp", "Số người", "Trạng thái", ...(tableScope === "active" ? ["Thao tác"] : [])].map((heading) => <th key={heading} className="border border-[#e0e9f4] px-4 py-3 font-bold">{heading}</th>)}</tr></thead><tbody>{tableBookings.length ? tableBookings.map((booking) => { const status = statusFor(booking); return <tr key={booking.id} className="text-[#36517c]"><td className="border border-[#e8eef6] px-4 py-3 font-bold text-[#253d67]">{booking.title}</td><td className="border border-[#e8eef6] px-4 py-3">{booking.organizer}</td><td className="border border-[#e8eef6] px-4 py-3">{booking.department}</td><td className="border border-[#e8eef6] px-4 py-3 leading-5">{formatDate(booking.date)}<br />{booking.start} - {booking.end}</td><td className="border border-[#e8eef6] px-4 py-3">{booking.email}</td><td className="border border-[#e8eef6] px-4 py-3">{booking.displayRoom ?? rooms.find((room) => room.id === booking.roomId)?.name}</td><td className="border border-[#e8eef6] px-4 py-3">{booking.attendees}</td><td className="border border-[#e8eef6] px-4 py-3"><span className={`inline-flex rounded px-2.5 py-1 font-bold ${statusStyle(status)}`}>{status}</span></td>{tableScope === "active" ? <td className="border border-[#e8eef6] px-4 py-3">{booking.isMine && canCancelMeeting(booking) ? <button type="button" onClick={() => onCancel(booking)} className="rounded border border-[#ff8490] px-3 py-1.5 text-xs font-bold text-[#f04754] hover:bg-rose-50">Hủy lịch</button> : <span className="text-xs text-[#9aa9bf]">—</span>}</td> : null}</tr>; }) : <tr><td colSpan={tableScope === "active" ? 9 : 8} className="border border-[#e8eef6] px-4 py-12 text-center text-base text-[#7a8ba6]">{tableScope === "history" ? "Chưa có lịch sử cuộc họp." : "Không có lịch họp đang hoạt động."}</td></tr>}</tbody></table></div></section> : null}
     </div>
     {printPreviewOpen ? <PrintPreviewModal bookings={printBookings} scope={printScope} orientation={printOrientation} onScopeChange={setPrintScope} onOrientationChange={setPrintOrientation} onClose={() => setPrintPreviewOpen(false)} onPrint={() => printBookingTable(printBookings, printScope, printOrientation)} /> : null}
   </div>;
@@ -1024,7 +1024,7 @@ function RoomBookingCards({ bookings, loaded, loadError, onBook }: { bookings: B
   return (
     <div className="space-y-5">
       <section aria-label="Giới thiệu đặt phòng họp" className="relative isolate overflow-hidden rounded-2xl rounded-tl-none bg-[#f7faf8] text-white">
-        <Image src="/assets/images/bannerphonghop.png" alt="Không gian phòng họp WANA hiện đại" fill priority sizes="(max-width: 768px) 100vw, 1200px" className="object-cover object-[68%_center]" />
+        <Image src="/assets/images/bannerphonghop.webp" alt="Không gian phòng họp WANA hiện đại" fill priority sizes="(max-width: 768px) 100vw, 1200px" className="object-cover object-[68%_center]" />
         <div aria-hidden="true" className="absolute inset-0 bg-[linear-gradient(90deg,#054d38_0%,rgba(5,77,56,0.97)_22%,rgba(5,77,56,0.76)_43%,rgba(5,77,56,0.12)_65%,transparent_100%)]" />
         <svg aria-hidden="true" className="pointer-events-none absolute -left-px -top-px hidden h-[77px] w-[calc(100%+2px)] md:block" viewBox="0 0 1200 76" preserveAspectRatio="none"><path fill="#f7faf8" d="M0 0H850C700 0 665 76 480 76H0Z" /></svg>
         <header className="relative z-10 bg-[#f7faf8] pb-4 md:absolute md:left-0 md:top-0 md:max-w-[60%] md:bg-transparent md:pb-0">

@@ -48,7 +48,7 @@ function ThankYouPanel({ onClose }: { onClose: () => void }) {
         <Leaf aria-hidden="true" className="absolute -left-9 top-1/2 h-9 w-9 -translate-y-1/4 -scale-x-100 rotate-[-20deg] fill-[#5fae4a] text-[#3f8f32]" strokeWidth={1.2} />
         <span className="flex h-28 w-28 items-center justify-center rounded-full bg-emerald-50 ring-1 ring-emerald-100">
           <span className="relative h-20 w-20 overflow-hidden rounded-full shadow-md ring-[3px] ring-[#d9b23c]">
-            <Image src="/assets/images/asia-logo.png" alt="Asia F&B" fill sizes="80px" className="object-cover" />
+            <Image src="/assets/images/asia-logo.webp" alt="Asia F&B" fill sizes="80px" className="object-cover" />
           </span>
         </span>
         <Leaf aria-hidden="true" className="absolute -right-9 top-1/2 h-9 w-9 -translate-y-1/4 rotate-[20deg] fill-[#5fae4a] text-[#3f8f32]" strokeWidth={1.2} />

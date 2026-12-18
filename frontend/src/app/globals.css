@@ -82,6 +82,25 @@ body {
 }
 
 /*
+ * While any dialog is open, the page behind it does not scroll. Covers every native <dialog>
+ * and every overlay marked aria-modal="true", so a new dialog needs no code of its own.
+ * The lock sits on body, not html: with both hidden, body would become its own scroll box and
+ * the sticky navbar would jump away. The gutter keeps the scrollbar's space, so the page does
+ * not shift sideways. Admin pages scroll inside #admin-main instead of the window.
+ */
+@media screen {
+  body:has(dialog[open], [aria-modal="true"]),
+  body:has(dialog[open], [aria-modal="true"]) #admin-main {
+    overflow: hidden;
+  }
+
+  html:has(dialog[open], [aria-modal="true"]),
+  body:has(dialog[open], [aria-modal="true"]) #admin-main {
+    scrollbar-gutter: stable;
+  }
+}
+
+/*
  * iPhone zooms the page in when a field with text under 16px is tapped, and the zoom stays
  * after the login page moves on to /user: the page no longer fits the screen (it has to be
  * dragged left and right) and the sticky header slides off the top. On touch screens every

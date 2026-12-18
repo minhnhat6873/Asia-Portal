@@ -12,6 +12,8 @@ import { getEmployeeDepartmentLabel } from "@/components/ui/employee-department-
 
 const ALL_DEPARTMENTS = "Tất cả phòng ban";
 export default function EmployeeSection() {
+  const [reloadKey, setReloadKey] = useState(0);
+  const [loadError, setLoadError] = useState("");
   const router = useRouter();
   const [search, setSearch] = useState("");
   const [department, setDepartment] = useState(ALL_DEPARTMENTS);
@@ -23,11 +25,11 @@ export default function EmployeeSection() {
   useEffect(() => {
     const controller = new AbortController();
     getPublicEmployees({ limit: 100, sort: "latest" }, controller.signal)
-      .then((result) => setEmployees(result.items))
-      .catch(() => setEmployees([]))
-      .finally(() => setIsLoading(false));
+      .then((result) => { if (!controller.signal.aborted) { setEmployees(result.items); setLoadError(""); } })
+      .catch((error: unknown) => { if (!controller.signal.aborted) setLoadError(error instanceof Error ? error.message : "Không thể tải danh sách nhân viên."); })
+      .finally(() => { if (!controller.signal.aborted) setIsLoading(false); });
     return () => controller.abort();
-  }, []);
+  }, [reloadKey]);
 
   const handleSearch = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -82,7 +84,8 @@ export default function EmployeeSection() {
             <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-4">
               {isLoading ? Array.from({ length: 4 }).map((_, index) => <div key={index} className="aspect-[4/5] animate-pulse rounded-2xl bg-slate-100" />) : previewEmployees.map((employee) => <EmployeeCard key={employee.id} employee={employee} />)}
             </div>
-            {!isLoading && previewEmployees.length === 0 && <p className="py-8 text-center text-sm text-slate-400">Chưa có nhân viên để hiển thị.</p>}
+            {!isLoading && loadError && <div role="alert" className="py-6 text-center text-sm text-rose-700"><p>{loadError}</p><button type="button" onClick={() => { setIsLoading(true); setLoadError(""); setReloadKey(key => key + 1); }} className="mt-3 rounded-full bg-rose-600 px-4 py-2 font-bold text-white">Thử lại</button></div>}
+            {!isLoading && !loadError && previewEmployees.length === 0 && <p className="py-8 text-center text-sm text-slate-400">Chưa có nhân viên để hiển thị.</p>}
           </div>
         </div>
       </div>
