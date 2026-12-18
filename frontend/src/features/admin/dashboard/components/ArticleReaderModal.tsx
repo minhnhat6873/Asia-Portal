@@ -396,7 +396,7 @@ export function ArticleReaderModal({ post, onClose, onEdit, onDelete, showAdminA
               <div data-reader-print-stage className="min-h-0 flex-1 overflow-auto px-3 py-5 sm:px-8 sm:py-8">
                 <div data-reader-print-root className="mx-auto min-h-[297mm] w-full max-w-[210mm] bg-white px-[17mm] py-[14mm] shadow-xl print:shadow-none">
                   <div className="relative mx-[5mm] flex items-center justify-center border-b-2 border-emerald-700 pb-[calc(0.75rem+3mm)]">
-                    <img src="/assets/images/asia-logo.png" alt="Asia F&B" className="absolute left-0 h-[20mm] w-[20mm] object-contain" />
+                    <img src="/assets/images/asia-logo.webp" alt="Asia F&B" className="absolute left-0 h-[20mm] w-[20mm] object-contain" />
                     <div className="px-[22mm] text-center" style={{ fontFamily: '"Times New Roman", Times, serif' }}>
                       <h1 className="text-base font-black uppercase tracking-wide text-emerald-950 sm:text-lg">Công ty Cổ phần Thực phẩm và Đồ uống Á Châu</h1>
                       <p className="mt-1 text-[10px] font-bold uppercase tracking-wider text-emerald-800">Asia F&amp;B Beverage Joint Stock Company</p>
@@ -456,7 +456,7 @@ export function ArticleReaderModal({ post, onClose, onEdit, onDelete, showAdminA
         {showAdminActions && <div data-reader-progress className="h-1 shrink-0 bg-slate-100"><div className="h-full bg-emerald-500 transition-[width]" style={{ width: `${progress}%` }} /></div>}
         <div ref={scrollRef} data-reader-scroll data-reader-print-root onWheel={pauseForManualScroll} onTouchStart={pauseForManualScroll} onPointerDown={(event) => { if (event.clientX >= event.currentTarget.getBoundingClientRect().right - 16) pauseForManualScroll(); }} onKeyDown={(event) => { if (["ArrowDown", "ArrowUp", "PageDown", "PageUp", "Home", "End", " "].includes(event.key)) pauseForManualScroll(); }} tabIndex={0} className="min-h-0 flex-1 overflow-y-auto overscroll-contain bg-white">
           <div data-reader-print-header className="mx-auto w-full max-w-4xl px-4 pt-5 sm:px-8">
-            <img src="/assets/images/asia-logo.png" alt="Asia F&B" />
+            <img src="/assets/images/asia-logo.webp" alt="Asia F&B" />
             <div><strong>Asia Food &amp; Beverage co.ltd</strong><span>BẢN TIN TRUYỀN THÔNG NỘI BỘ</span></div>
           </div>
           <div data-reader-layout className={showAdminActions ? "" : "px-4 py-5 sm:px-7 sm:py-6"}>

@@ -154,7 +154,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         <div className="flex items-center gap-3.5">
           <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-full bg-[#060806]">
             <Image
-              src="/assets/images/asia-logo.png"
+              src="/assets/images/asia-logo.webp"
               alt="Asia Food & Beverage co.ltd"
               fill
               sizes="48px"
@@ -266,7 +266,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           >
             <span className="relative h-9 w-9 shrink-0 overflow-hidden rounded-full bg-[#060806]">
               <Image
-                src="/assets/images/asia-logo.png"
+                src="/assets/images/asia-logo.webp"
                 alt="Asia F&B Beverage"
                 fill
                 sizes="36px"

@@ -23,8 +23,8 @@ type Booking = MeetingBooking & {
 };
 
 const rooms = [
-  { id: "room-01" as const, name: "Phòng 1", floor: "Tầng 1", capacity: 12, image: "/assets/images/Phonghop1.jpg" },
-  { id: "room-02" as const, name: "Phòng 2", floor: "Tầng 1", capacity: 6, image: "/assets/images/phonghop2.jpg" },
+  { id: "room-01" as const, name: "Phòng 1", floor: "Tầng 1", capacity: 12, image: "/assets/images/Phonghop1.webp" },
+  { id: "room-02" as const, name: "Phòng 2", floor: "Tầng 1", capacity: 6, image: "/assets/images/phonghop2.webp" },
 ];
 
 function todayLocal() {
@@ -67,7 +67,7 @@ function printBookingTable(list: Booking[], scope: PrintScope, orientation: Prin
   const reportEnd = formatDate(sortedBookings.at(-1)?.date ?? todayLocal());
   const reportDate = scope === "today" ? reportStart : `${reportStart} - ${reportEnd}`;
   const title = `Lịch đặt phòng họp${scope === "today" ? " hôm nay" : ""}`;
-  const logoUrl = new URL("/assets/images/asia-logo.png", window.location.origin).href;
+  const logoUrl = new URL("/assets/images/asia-logo.webp", window.location.origin).href;
   const pageUrl = window.location.href;
   const rows = sortedBookings.map((booking, index) => `
     <tr>
@@ -1024,7 +1024,7 @@ function RoomBookingCards({ bookings, loaded, loadError, onBook }: { bookings: B
   return (
     <div className="space-y-5">
       <section aria-label="Giới thiệu đặt phòng họp" className="relative isolate overflow-hidden rounded-2xl rounded-tl-none bg-[#f7faf8] text-white">
-        <Image src="/assets/images/bannerphonghop.png" alt="Không gian phòng họp WANA hiện đại" fill priority sizes="(max-width: 768px) 100vw, 1200px" className="object-cover object-[68%_center]" />
+        <Image src="/assets/images/bannerphonghop.webp" alt="Không gian phòng họp WANA hiện đại" fill priority sizes="(max-width: 768px) 100vw, 1200px" className="object-cover object-[68%_center]" />
         <div aria-hidden="true" className="absolute inset-0 bg-[linear-gradient(90deg,#054d38_0%,rgba(5,77,56,0.97)_22%,rgba(5,77,56,0.76)_43%,rgba(5,77,56,0.12)_65%,transparent_100%)]" />
         <svg aria-hidden="true" className="pointer-events-none absolute -left-px -top-px hidden h-[77px] w-[calc(100%+2px)] md:block" viewBox="0 0 1200 76" preserveAspectRatio="none"><path fill="#f7faf8" d="M0 0H850C700 0 665 76 480 76H0Z" /></svg>
         <header className="relative z-10 bg-[#f7faf8] pb-4 md:absolute md:left-0 md:top-0 md:max-w-[60%] md:bg-transparent md:pb-0">

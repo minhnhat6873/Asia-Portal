@@ -13,7 +13,7 @@ export default function DiagramPage() {
 
       <section className="relative h-56 overflow-hidden border-b border-slate-100 bg-white sm:h-64 xl:h-75">
         <Image
-          src="/assets/images/banner-diagram.png"
+          src="/assets/images/banner-diagram.webp"
           alt=""
           fill
           priority

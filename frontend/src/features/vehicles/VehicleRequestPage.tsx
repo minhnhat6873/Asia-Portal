@@ -108,6 +108,7 @@ export default function VehicleRequestPage() {
   const [employeeQuery, setEmployeeQuery] = useState("");
   const [employees, setEmployees] = useState<Employee[]>([]);
   const [employeeState, setEmployeeState] = useState<"loading" | "ready" | "error">("loading");
+  const [employeeReloadKey, setEmployeeReloadKey] = useState(0);
   useEffect(() => {
     if (!values.forOther || otherMode !== "search") return;
     const controller = new AbortController();
@@ -116,11 +117,11 @@ export default function VehicleRequestPage() {
         const first = await getPublicEmployees({ page: 1, limit: 100 }, controller.signal);
         const pages = await Promise.all(Array.from({ length: Math.max(0, first.pagination.totalPages - 1) }, (_, index) => getPublicEmployees({ page: index + 2, limit: 100 }, controller.signal)));
         if (!controller.signal.aborted) { setEmployees([first, ...pages].flatMap(page => page.items)); setEmployeeState("ready"); }
-      } catch { if (!controller.signal.aborted) setEmployeeState("error"); }
+      } catch { if (!controller.signal.aborted) setEmployeeState(current => current === "ready" ? "ready" : "error"); }
     };
     void load();
     return () => controller.abort();
-  }, [values.forOther, otherMode]);
+  }, [values.forOther, otherMode, employeeReloadKey]);
 
   // Pickup = where the person is now. Browsers only allow this on HTTPS (or localhost)
   // and always ask permission; the typed pickup text stays as a fallback.
@@ -318,7 +319,7 @@ export default function VehicleRequestPage() {
                   <div className="grid grid-cols-2 gap-2" role="group" aria-label="Cách chọn người được đặt giúp">{([ ["search", "Chọn nhân viên"], ["manual", "Nhập thủ công"] ] as const).map(([mode, label]) => <button key={mode} type="button" aria-pressed={otherMode === mode} onClick={() => { setOtherMode(mode); if (mode === "search") setEmployeeState("loading"); }} className={`min-h-11 rounded-xl border px-3 text-sm font-semibold ${otherMode === mode ? "border-emerald-300 bg-emerald-50 text-emerald-800" : "border-slate-200 bg-white text-slate-600"}`}>{label}</button>)}</div>
                   {otherMode === "search" && !values.forOtherName.trim() && <div><label htmlFor="vehicle-employee-search" className="mb-1.5 block text-sm font-semibold text-slate-700">Tìm nhân viên</label><input id="vehicle-employee-search" value={employeeQuery} onChange={event => setEmployeeQuery(event.target.value)} placeholder="Tìm theo tên hoặc bộ phận..." aria-invalid={Boolean(errors.forOtherName)} className={`${INPUT} ${tone(errors.forOtherName)}`} />
                     {errors.forOtherName && <p role="alert" className="mt-1 text-xs text-rose-600">{errors.forOtherName}</p>}
-                    <div className="mt-2 max-h-52 space-y-2 overflow-y-auto" aria-live="polite">{employeeState === "loading" ? <p className="text-sm text-slate-500">Đang tải nhân viên…</p> : employeeState === "error" ? <p role="alert" className="text-sm text-rose-700">Không tải được danh sách nhân viên. Vui lòng chọn nhập thủ công.</p> : (() => { const query = normalizeSearchText(employeeQuery); const matches = employees.filter(employee => normalizeSearchText(`${employee.name} ${getEmployeeDepartmentLabel(employee.department)}`).includes(query)).slice(0, 20); return matches.length ? matches.map(employee => <button key={employee.id} type="button" onClick={() => { setValues(current => ({...current, forOtherName: employee.name, forOtherPhone: employee.phone || ""})); setEmployeeQuery(employee.name); setErrors(current => ({...current, forOtherName: undefined, forOtherPhone: undefined})); }} className="block w-full rounded-xl border border-slate-200 bg-white p-3 text-left text-sm hover:border-emerald-400"><strong>{employee.name}</strong><span className="block text-xs text-slate-500">{getEmployeeDepartmentLabel(employee.department)}</span></button>) : <p className="text-sm text-slate-500">Không tìm thấy nhân viên.</p>; })()}</div>
+                    <div className="mt-2 max-h-52 space-y-2 overflow-y-auto" aria-live="polite">{employeeState === "loading" ? <p className="text-sm text-slate-500">Đang tải nhân viên…</p> : employeeState === "error" ? <div><p role="alert" className="text-sm text-rose-700">Không tải được danh sách nhân viên. Vui lòng chọn nhập thủ công.</p><button type="button" onClick={() => { setEmployeeState("loading"); setEmployeeReloadKey(key => key + 1); }} className="mt-2 text-sm font-bold text-rose-700 underline">Thử lại</button></div> : (() => { const query = normalizeSearchText(employeeQuery); const matches = employees.filter(employee => normalizeSearchText(`${employee.name} ${getEmployeeDepartmentLabel(employee.department)}`).includes(query)).slice(0, 20); return matches.length ? matches.map(employee => <button key={employee.id} type="button" onClick={() => { setValues(current => ({...current, forOtherName: employee.name, forOtherPhone: employee.phone || ""})); setEmployeeQuery(employee.name); setErrors(current => ({...current, forOtherName: undefined, forOtherPhone: undefined})); }} className="block w-full rounded-xl border border-slate-200 bg-white p-3 text-left text-sm hover:border-emerald-400"><strong>{employee.name}</strong><span className="block text-xs text-slate-500">{getEmployeeDepartmentLabel(employee.department)}</span></button>) : <p className="text-sm text-slate-500">Không tìm thấy nhân viên.</p>; })()}</div>
                   </div>}
                   {(otherMode === "manual" || values.forOtherName.trim()) && <>
                     <Field id="vehicle-forOtherName" label={otherMode === "search" ? "Người đã chọn" : "Họ tên người được đặt giúp"} required error={errors.forOtherName}>{otherMode === "search" ? (

@@ -6,7 +6,7 @@ export default function HeroBanner() {
     <section className="relative isolate min-h-[330px] overflow-hidden sm:min-h-[360px] lg:min-h-[420px] xl:min-h-[500px]">
       <div
         className="absolute inset-0 bg-cover bg-left bg-no-repeat sm:bg-center"
-        style={{ backgroundImage: "url('/assets/images/home-1.png')" }}
+        style={{ backgroundImage: "url('/assets/images/home-1.webp')" }}
       />
 
       <div className="page-container relative z-10 flex min-h-[330px] items-center justify-center sm:min-h-[360px] sm:items-start sm:justify-start sm:pt-6 lg:min-h-[420px] xl:min-h-[500px] xl:pt-8">

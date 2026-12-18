@@ -17,7 +17,7 @@ export default function Footer() {
       <div className="mx-auto w-full max-w-[1600px] px-4 sm:px-6 min-[1280px]:w-[90%] min-[1280px]:px-0">
         <div className="grid grid-cols-2 gap-x-6 gap-y-10 py-12 md:gap-x-10 md:py-16 min-[1280px]:grid-cols-[minmax(0,1.175fr)_minmax(0,1.25fr)_minmax(0,0.7fr)_minmax(0,0.4fr)] min-[1280px]:gap-x-12 min-[1280px]:pb-[66px] min-[1280px]:pt-[76px]">
           <div className="col-span-2 min-w-0 md:col-span-1">
-            <Image src={footerConfig.logo} alt="Asia F&B" width={112} height={112} className="mx-auto mb-4 size-28 object-contain md:mx-0 md:ml-20 min-[1280px]:mb-3" />
+            <Image src={footerConfig.logo} alt="Asia F&B" width={112} height={112} className="mb-4 size-28 object-contain md:ml-20 min-[1280px]:mb-3" />
             <p className="mb-3 text-[17px] font-bold leading-snug text-footer-green min-[1280px]:text-[18px]">{footerConfig.name}</p>
             <p className="max-w-[350px]">{footerConfig.description}</p>
             {socialLinks.length > 0 && <ul aria-label="Mạng xã hội" className="mt-5 flex flex-wrap gap-2">

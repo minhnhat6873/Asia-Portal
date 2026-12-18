@@ -1,0 +1,342 @@
+.section {
+  position: relative;
+  overflow: hidden;
+  background: #13291b;
+  color: #f4f1dc;
+}
+
+/* Scene: table photo + hand/can layer share one 16:9 box so they stay aligned. */
+.frame {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  min-height: 560px;
+  /* Fit the whole section under the sticky navbar (89px). */
+  max-height: min(920px, calc(100svh - 89px));
+  container-type: size;
+  overflow: hidden;
+}
+
+.scene {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  width: max(100cqw, 177.78cqh);
+  aspect-ratio: 2720 / 1530;
+  transform: translateY(-50%);
+}
+
+.table {
+  object-fit: cover;
+}
+
+.hand {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 34.93%;
+  height: 85.23%;
+  transform-origin: 72% 66%;
+  will-change: transform;
+}
+
+.captionBar {
+  position: absolute;
+  right: 0;
+  bottom: clamp(18px, 4cqh, 40px);
+  left: 0;
+  pointer-events: none;
+}
+
+.caption {
+  display: inline-block;
+  margin: 0;
+  padding: 9px 14px;
+  border: 1px solid rgba(214, 236, 170, 0.22);
+  border-radius: 8px;
+  background: rgba(12, 32, 19, 0.72);
+  backdrop-filter: blur(8px);
+  font-size: 13px;
+  font-weight: 500;
+  color: #f4f1dc;
+  animation: captionIn 420ms ease-out both;
+}
+
+.caption span {
+  color: #c5d97a;
+  font-weight: 700;
+}
+
+@keyframes captionIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+/* Menu card sits over the empty right half of the table on desktop. */
+.content {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.inner {
+  display: flex;
+  height: 100%;
+  align-items: center;
+  justify-content: flex-end;
+}
+
+.card {
+  width: min(540px, 46%);
+  padding: clamp(22px, 2.1vw, 30px);
+  border: 1px solid rgba(240, 196, 92, 0.38);
+  border-radius: 18px;
+  background: rgba(9, 28, 15, 0.86);
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  backdrop-filter: blur(14px);
+  pointer-events: auto;
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 12px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: #f2c95f;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #2a2106;
+}
+
+.title {
+  margin: 0 0 10px;
+  font-size: clamp(28px, 2.45vw, 40px);
+  font-weight: 700;
+  line-height: 1.1;
+  color: #f6f1d8;
+}
+
+.titleAccent {
+  color: #f2c95f;
+}
+
+.lead {
+  max-width: 34em;
+  margin: 0 0 16px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: rgba(244, 241, 220, 0.72);
+  text-wrap: balance;
+}
+
+.list {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.item {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) auto;
+  grid-template-areas:
+    "thumb name volume"
+    "thumb desc desc";
+  column-gap: 12px;
+  row-gap: 2px;
+  align-items: center;
+  width: 100%;
+  padding: 8px 12px;
+  border: 1px solid rgba(244, 241, 220, 0.12);
+  border-radius: 12px;
+  background: rgba(244, 241, 220, 0.03);
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 300ms, border-color 300ms, box-shadow 300ms;
+}
+
+.item:hover {
+  border-color: rgba(244, 241, 220, 0.24);
+  background: rgba(244, 241, 220, 0.06);
+}
+
+.item[aria-pressed="true"] {
+  border-color: #f2c95f;
+  background: rgba(242, 201, 95, 0.08);
+  box-shadow: 0 0 0 1px rgba(242, 201, 95, 0.25), 0 0 28px rgba(242, 201, 95, 0.14);
+}
+
+.item:focus-visible,
+.cta:focus-visible {
+  outline: 2px solid #f2c95f;
+  outline-offset: 3px;
+}
+
+.thumb {
+  position: relative;
+  grid-area: thumb;
+  width: 44px;
+  height: 44px;
+  overflow: hidden;
+  border: 1px solid rgba(244, 241, 220, 0.12);
+  border-radius: 8px;
+  background: #050d07;
+}
+
+.thumb img {
+  object-fit: cover;
+}
+
+.name {
+  grid-area: name;
+  min-width: 0;
+  font-size: 14px;
+  font-weight: 700;
+  color: #f6f1d8;
+}
+
+.number {
+  color: #f2c95f;
+  font-weight: 600;
+}
+
+.desc {
+  grid-area: desc;
+  min-width: 0;
+  font-size: 12px;
+  line-height: 1.4;
+  color: rgba(244, 241, 220, 0.62);
+}
+
+.volume {
+  display: inline-flex;
+  grid-area: volume;
+  align-items: center;
+  gap: 5px;
+  justify-self: end;
+  padding: 3px 9px;
+  border: 1px solid rgba(244, 241, 220, 0.16);
+  border-radius: 999px;
+  background: rgba(244, 241, 220, 0.06);
+  font-size: 11px;
+  font-weight: 600;
+  color: rgba(244, 241, 220, 0.75);
+  white-space: nowrap;
+}
+
+.item[aria-pressed="true"] .volume {
+  border-color: transparent;
+  background: #dcf5d3;
+  color: #1d5a24;
+}
+
+.dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #2f9e44;
+}
+
+.cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 18px;
+  padding: 11px 18px;
+  border-radius: 10px;
+  background: #f2c95f;
+  box-shadow: 0 10px 26px rgba(242, 201, 95, 0.22);
+  font-size: 14px;
+  font-weight: 700;
+  color: #241c05;
+  transition: background-color 200ms, transform 200ms;
+}
+
+.cta:hover {
+  background: #f7d77f;
+  transform: translateY(-1px);
+}
+
+/* Short desktop screens: tighten the card so it fits under the navbar. */
+@media (min-width: 1024px) and (max-height: 820px) {
+  .card {
+    padding: 22px 24px;
+  }
+
+  .badge {
+    margin-bottom: 10px;
+  }
+
+  .lead {
+    margin-bottom: 12px;
+  }
+
+  .list {
+    gap: 6px;
+  }
+
+  .item {
+    padding-top: 6px;
+    padding-bottom: 6px;
+  }
+
+  .cta {
+    margin-top: 14px;
+    padding-top: 9px;
+    padding-bottom: 9px;
+  }
+}
+
+/* Below 1024px the card would cover the board: stack it under the scene. */
+@media (max-width: 1023px) {
+  .frame {
+    aspect-ratio: 4 / 3;
+    min-height: 0;
+    max-height: 640px;
+  }
+
+  .content {
+    position: static;
+  }
+
+  .inner {
+    display: block;
+    padding-top: 24px;
+    padding-bottom: 40px;
+  }
+
+  .card {
+    width: 100%;
+    max-width: 560px;
+    margin: 0 auto;
+  }
+}
+
+@media (max-width: 479px) {
+  .viewing {
+    display: none;
+  }
+
+  .item {
+    grid-template-columns: 40px minmax(0, 1fr) auto;
+    gap: 10px;
+    padding: 9px 8px;
+  }
+
+  .thumb {
+    width: 40px;
+    height: 40px;
+  }
+
+  .desc {
+    font-size: 11.5px;
+  }
+}

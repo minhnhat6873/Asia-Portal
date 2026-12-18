@@ -1,0 +1,191 @@
+/*
+ * Values set by SugarcaneHero.tsx as the intro plays (0 → 1):
+ *   --morph   clip can → banner can      --video-opacity  clip layer
+ *   --text    copy reveal                --intro          first caption
+ *
+ * Can positions, measured as fractions of the 16:9 pictures:
+ *   last clip frame: centre 50% / 52.85%, height 67.9%
+ *   banner:          centre 73% / 50.6%, height 84.9%
+ * The clip moves by the difference (23%, -2.25%) and grows 1.27×; the banner does the reverse,
+ * so the two cans stay on top of each other while one fades into the other.
+ *
+ * Background goes from the clip's dark olive edge (#1b2a14) to the banner's deep green (#0b1f04);
+ * the navigation bar follows the same two colours (Navbar.module.css).
+ */
+.scene {
+  --morph: 0;
+  --video-opacity: 1;
+  --text: 0;
+  --intro: 1;
+  --bg: color-mix(in srgb, #0b1f04 calc(var(--morph) * 100%), #1b2a14);
+  position: relative;
+  color: #fffde6;
+  background: var(--bg);
+}
+
+.stage {
+  position: relative;
+  height: calc(100svh - 89px);
+  min-height: 560px;
+  overflow: hidden;
+  isolation: isolate;
+  container-type: size;
+  background: var(--bg);
+}
+.stage a:focus-visible { outline: 2px solid #e2f794; outline-offset: 7px; }
+
+/*
+ * 16:9 box as tall as the stage, so the can is never cut off. On a stage narrower than 16:9 it
+ * overflows the sides (like cover); on a wider, short stage it leaves room at the sides: the clip
+ * stays centred, then the box slides until its right edge meets the stage's right edge.
+ */
+.media {
+  position: absolute;
+  z-index: 0;
+  left: 50%;
+  top: 50%;
+  width: 177.78cqh;
+  aspect-ratio: 16 / 9;
+  transform: translate(calc(-50% + var(--morph) * max(0px, (100cqw - 177.78cqh) / 2)), -50%);
+  pointer-events: none;
+}
+@container (min-aspect-ratio: 16 / 9) {
+  /* Edges inside the stage fade into its background; the right one goes once it reaches the edge. */
+  .media {
+    mask-image: linear-gradient(90deg, #0000 0, #000 14%, #000 calc(100% - (1 - var(--morph)) * 14%), #0000 100%);
+  }
+}
+.banner, .video { position: absolute; inset: 0; will-change: transform; }
+/* Release the scaled compositing layer once the morph ends, so the still is rasterized at its final size. */
+.scene[data-phase="done"] .banner { will-change: auto; transform: none; mask-image: none; }
+.scene[data-phase="done"] .video { will-change: auto; visibility: hidden; }
+.banner {
+  transform-origin: 73% 50.6%;
+  transform:
+    translate(calc((var(--morph) - 1) * 23%), calc((var(--morph) - 1) * -2.25%))
+    scale(calc((1 + var(--morph) * .27) / 1.27));
+  /* Smaller than the box until the end: feather its right, top and bottom edges meanwhile. */
+  mask-image:
+    linear-gradient(270deg, #0000 0, #000 calc((1 - var(--morph)) * 30%)),
+    linear-gradient(#0000 0, #000 calc((1 - var(--morph)) * 12%), #000 calc(100% - (1 - var(--morph)) * 12%), #0000 100%);
+  mask-composite: intersect;
+}
+.video {
+  opacity: var(--video-opacity);
+  transform-origin: 50% 52.85%;
+  transform:
+    translate(calc(var(--morph) * 23%), calc(var(--morph) * -2.25%))
+    scale(calc(1 + var(--morph) * .27));
+}
+/*
+ * Its left edge slides into view while it moves right. Continue the clip's edge colour past it, so
+ * the whole picture changes evenly instead of the banner showing through on the left first.
+ */
+.video::before { content: ""; position: absolute; top: 0; bottom: 0; right: 100%; width: 60%; background: #1b2a14; }
+.video video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: fill; }
+/* Small canvas over the Gemini mark; position and size come from SugarcaneHero.tsx (MARK). */
+.mark { position: absolute; }
+
+.intro {
+  position: absolute;
+  z-index: 6;
+  left: clamp(24px, 5vw, 96px);
+  bottom: 16%;
+  margin: 0;
+  opacity: var(--intro);
+  /* Page font: Georgia has no Vietnamese stacked accents ("đến" breaks apart). */
+  font-size: clamp(19px, 2vw, 30px);
+  font-weight: 300;
+  line-height: 1.35;
+  pointer-events: none;
+}
+.intro span {
+  display: block;
+  margin-bottom: 14px;
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: .22em;
+  color: #d7e99f;
+}
+
+/* Copy on the left of the banner; each line rises in after the previous one. */
+.copy {
+  position: absolute;
+  z-index: 6;
+  left: clamp(24px, 6.6vw, 128px);
+  top: 50%;
+  width: min(48%, 680px);
+  transform: translateY(-50%);
+}
+.eyebrow, .headline > span, .lead, .cta {
+  --show: clamp(0, calc((var(--text) - var(--delay, 0)) * 2.2), 1);
+  opacity: var(--show);
+  transform: translateY(calc((1 - var(--show)) * 28px));
+}
+.eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  margin: 0;
+  font-size: clamp(11px, .85vw, 14px);
+  font-weight: 600;
+  letter-spacing: .12em;
+}
+.eyebrow::after { content: ""; width: 72px; height: 2px; border-radius: 2px; background: #d4f43a; }
+.headline {
+  margin: clamp(18px, 2.2vw, 34px) 0 clamp(16px, 1.8vw, 28px);
+  font-family: Georgia, 'Times New Roman', serif;
+  /* Also bounded by the stage height (cqh) so the copy fits on short, wide screens. */
+  font-size: clamp(44px, min(6.3vw, 14cqh), 116px);
+  font-style: italic;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -.01em;
+  text-shadow: 0 4px 28px #00120080;
+}
+.headline > span { display: block; white-space: nowrap; }
+.headline > span:last-child { color: #d4f43a; }
+.lead { margin: 0; font-size: clamp(15px, 1.3vw, 21px); line-height: 1.6; color: #eef3e2; }
+.cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 18px;
+  margin-top: clamp(24px, 2.6vw, 40px);
+  padding: 16px 30px;
+  border: 1.5px solid #fffde6d9;
+  border-radius: 100px;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: .05em;
+  transition: background-color .2s, color .2s;
+}
+.cta:hover { background: #fffde6; color: #0c1f05; }
+.ctaRule { width: 1px; height: 16px; background: currentColor; opacity: .7; }
+
+/*
+ * Portrait screens (phones, upright tablets) and very narrow ones: the picture shrinks into the
+ * lower part of the stage, leaving the upper part for the copy, and pans towards the can, but never
+ * so far that its right edge comes inside the stage. Landscape screens keep the side-by-side layout.
+ */
+@media (max-width: 479px), (max-aspect-ratio: 4 / 5) {
+  .stage { min-height: 540px; }
+  .media {
+    top: auto;
+    bottom: 0;
+    width: max(calc(100cqw * (1 + var(--morph) * .3)), calc(177.78cqh * (1 - var(--morph) * .44)));
+    transform: translateX(calc(-50% - var(--morph) * min(23%, (100% - 100cqw) / 2)));
+    mask-image: linear-gradient(#0000 0, #000 calc(var(--morph) * 18%));
+  }
+  .intro { left: 6%; bottom: 10%; font-size: 18px; }
+  .intro span { font-size: 8px; letter-spacing: .16em; margin-bottom: 8px; }
+  .copy { left: 6%; right: 6%; top: 32px; width: auto; transform: none; }
+  .eyebrow { font-size: 10px; gap: 14px; }
+  .eyebrow::after { width: 44px; }
+  .headline { margin: 12px 0 10px; font-size: clamp(34px, 10.6vw, 56px); }
+  .lead { font-size: 14px; line-height: 1.5; }
+  .cta { margin-top: 16px; padding: 11px 20px; gap: 12px; font-size: 11px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cta { transition: none; }
+}

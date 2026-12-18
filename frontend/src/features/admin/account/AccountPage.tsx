@@ -52,7 +52,7 @@ function BrandBadge({ size = 84 }: { size?: number }) {
       className="relative mx-auto mb-4 overflow-hidden rounded-full bg-white ring-2 ring-[#f5c800]/40 shadow-lg shadow-black/40"
     >
       <Image
-        src="/assets/images/asia-logo.png"
+        src="/assets/images/asia-logo.webp"
         alt="Asia Food & Beverage co.ltd"
         fill
         priority
