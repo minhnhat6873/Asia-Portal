@@ -42,7 +42,6 @@
     "seed:admin": "ts-node scripts/create-admin.ts",
     "mfa:reset": "ts-node scripts/reset-mfa.ts",
     "seed:employees": "ts-node scripts/seed-employees.ts",
-    "seed:media": "ts-node scripts/seed-media.ts",
     "seed:meetings": "ts-node scripts/seed-meetings.ts",
     "migrate:employee-codes": "ts-node scripts/migrate-employee-codes.ts"
   },
