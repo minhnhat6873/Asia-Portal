@@ -95,6 +95,9 @@ const categoryBadgeClass: Record<string, string> = {
   "Đào Tạo": "news-badge-training",
 };
 
+// The pictures show without a colour layer; this shadow keeps white text readable on bright ones.
+const ON_PHOTO_TEXT = "[text-shadow:0_0_2px_rgb(0_0_0/0.85),0_1px_4px_rgb(0_0_0/0.8),0_2px_14px_rgb(0_0_0/0.75)]";
+
 function HomeNewsPreview({ items }: { items: NewsItem[] }) {
   const [activeIndex, setActiveIndex] = useState(0);
   if (!items.length) return null;
@@ -104,12 +107,11 @@ function HomeNewsPreview({ items }: { items: NewsItem[] }) {
   const renderSide = (item: NewsItem) => (
     <Link key={item.id} href={newsArticleHref(item.id)} className="group relative min-h-52 w-full overflow-hidden rounded-2xl text-left shadow-md transition hover:-translate-y-1 hover:shadow-lg lg:min-h-0">
       <Image src={item.image} alt={item.title} fill sizes="(min-width: 1200px) 290px, (min-width: 992px) 25vw, (min-width: 768px) 50vw, 100vw" className="object-cover transition-transform duration-500 group-hover:scale-105" />
-      <div className="absolute inset-0 bg-gradient-to-t from-news-navy/95 via-news-navy/20 to-transparent" />
       <span className={`absolute left-3 top-3 rounded-full px-3 py-1 text-xs font-semibold ${categoryBadgeClass[item.category] ?? "news-badge-news"}`}>{item.category}</span>
       <div className="absolute inset-x-0 bottom-0 p-4 text-white">
-        <h3 className="line-clamp-2 text-base font-bold leading-snug">{item.title}</h3>
+        <h3 className={`line-clamp-2 text-base font-bold leading-snug ${ON_PHOTO_TEXT}`}>{item.title}</h3>
         <MediaExpiryBadge isExpired={item.isExpired} />
-        <p className="mt-2 text-sm text-white/80">{item.date}</p>
+        <p className={`mt-2 text-sm font-medium ${ON_PHOTO_TEXT}`}>{item.date}</p>
       </div>
     </Link>
   );
@@ -117,21 +119,20 @@ function HomeNewsPreview({ items }: { items: NewsItem[] }) {
     <div className="grid gap-5 lg:h-[490px] lg:grid-cols-[minmax(0,3fr)_minmax(0,1fr)] lg:items-stretch">
       <div className="group relative min-h-[360px] min-w-0 overflow-hidden rounded-2xl shadow-md lg:min-h-0">
         <Image src={featured.image} alt={featured.title} fill sizes="(min-width: 1200px) 860px, (min-width: 992px) 75vw, 100vw" className="object-cover transition-transform duration-500 group-hover:scale-105" />
-        <div className="absolute inset-0 bg-gradient-to-t from-news-navy/95 via-news-navy/30 to-transparent" />
         <Link href={newsArticleHref(featured.id)} aria-label={`Xem chi tiết ${featured.title}`} className="absolute inset-0 z-10 w-full focus-visible:outline-2 focus-visible:outline-offset-[-4px] focus-visible:outline-white" />
         <span className={`absolute left-5 top-5 rounded-full px-3 py-1.5 text-sm font-semibold ${categoryBadgeClass[featured.category] ?? "news-badge-news"}`}>{featured.category}</span>
         <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 p-5 text-white sm:p-7">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-            <p className="flex items-center gap-2 text-sm text-white/85"><Calendar aria-hidden="true" className="h-4 w-4" />{featured.date}</p>
+            <p className={`flex items-center gap-2 text-sm font-medium ${ON_PHOTO_TEXT}`}><Calendar aria-hidden="true" className="h-4 w-4 drop-shadow-[0_1px_2px_rgb(0_0_0/0.9)]" />{featured.date}</p>
             <MediaExpiryBadge isExpired={featured.isExpired} />
           </div>
-          <h3 className="mt-2 text-xl font-bold leading-snug sm:text-2xl">{featured.title}</h3>
+          <h3 className={`mt-2 text-xl font-bold leading-snug sm:text-2xl ${ON_PHOTO_TEXT}`}>{featured.title}</h3>
           <div className="mt-5 flex flex-wrap items-center justify-between gap-4">
             <Link href={newsArticleHref(featured.id)} className="pointer-events-auto inline-flex items-center gap-2 rounded-full bg-news-gold px-5 py-2.5 text-sm font-bold text-news-navy hover:bg-news-cream">Xem chi tiết <ArrowRight aria-hidden="true" className="h-4 w-4" /></Link>
             {items.length > 1 && <div className="pointer-events-auto flex items-center gap-2">
-              {items.map((item, index) => <button key={item.id} type="button" onClick={() => setActiveIndex(index)} aria-label={`Xem tin ${index + 1}`} aria-pressed={index === currentIndex} className={`h-2.5 w-2.5 rounded-full ${index === currentIndex ? "bg-white" : "bg-white/40 hover:bg-white/70"}`} />)}
-              <button type="button" aria-label="Tin trước" onClick={() => setActiveIndex((currentIndex + items.length - 1) % items.length)} className="ml-2 grid h-10 w-10 place-items-center rounded-full bg-white/20 hover:bg-white/30"><ChevronLeft aria-hidden="true" className="h-5 w-5" /></button>
-              <button type="button" aria-label="Tin tiếp theo" onClick={() => setActiveIndex((currentIndex + 1) % items.length)} className="grid h-10 w-10 place-items-center rounded-full bg-white/20 hover:bg-white/30"><ChevronRight aria-hidden="true" className="h-5 w-5" /></button>
+              {items.map((item, index) => <button key={item.id} type="button" onClick={() => setActiveIndex(index)} aria-label={`Xem tin ${index + 1}`} aria-pressed={index === currentIndex} className={`h-2.5 w-2.5 rounded-full shadow-[0_0_4px_rgb(0_0_0/0.7)] ${index === currentIndex ? "bg-white" : "bg-white/50 hover:bg-white/75"}`} />)}
+              <button type="button" aria-label="Tin trước" onClick={() => setActiveIndex((currentIndex + items.length - 1) % items.length)} className="ml-2 grid h-10 w-10 place-items-center rounded-full bg-black/45 hover:bg-black/60"><ChevronLeft aria-hidden="true" className="h-5 w-5" /></button>
+              <button type="button" aria-label="Tin tiếp theo" onClick={() => setActiveIndex((currentIndex + 1) % items.length)} className="grid h-10 w-10 place-items-center rounded-full bg-black/45 hover:bg-black/60"><ChevronRight aria-hidden="true" className="h-5 w-5" /></button>
             </div>}
           </div>
         </div>

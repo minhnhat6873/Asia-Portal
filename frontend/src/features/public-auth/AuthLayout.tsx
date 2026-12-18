@@ -42,7 +42,7 @@ export default function AuthLayout({
               </header>
               <div className="auth-brand">
                 <Link href="/" aria-label="ASIA F&B — Về trang chủ" className="inline-flex rounded-full">
-                  <img src="/assets/auth/asia-logo.png" alt="ASIA F&B" />
+                  <img src="/assets/auth/asia-logo.webp" alt="ASIA F&B" />
                 </Link>
                 <span className="welcome">
                   <span aria-hidden="true">✧</span> Welcome Asia
