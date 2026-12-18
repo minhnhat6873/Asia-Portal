@@ -133,3 +133,40 @@
     font-size: 14px;
   }
 }
+
+/*
+ * "Về Á Châu" only: while its hero sits under the bar, SugarcaneHero sets <html data-nav-tone>, and the
+ * bar takes the hero's colour (no line, no shadow) so the two read as one surface:
+ *   video  — the clip's paper, lighter on the left than on the right;
+ *   banner — the paper scene's cream sky.
+ * Same layout; other pages never set the attribute.
+ */
+.header, .bar nav a, .bar button, .accountName, .accountRole, .accountChevron {
+  transition: background-color .6s ease, color .6s ease, border-color .6s ease, box-shadow .6s ease;
+}
+/* The clip's gradient sits on its own layer so it can fade (a gradient cannot be transitioned). */
+.header::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(90deg, #f0ecd9 0%, #ede7d0 25%, #eae3cc 50%, #e0d6bd 75%, #d3c9b1 100%);
+  opacity: 0;
+  transition: opacity .6s ease;
+  pointer-events: none;
+}
+:global(html[data-nav-tone]) .header { border-color: transparent; box-shadow: none; }
+:global(html[data-nav-tone="video"]) .header { background-color: #eae3cc; }
+:global(html[data-nav-tone="video"]) .header::before { opacity: 1; }
+:global(html[data-nav-tone="banner"]) .header { background-color: #f4e8cd; }
+:global(html[data-nav-tone]) .accountChevron { background: #0f45321a; }
+:global(html[data-nav-tone]) .accountRole { color: #5f6a5f; }
+:global(html[data-nav-tone]) .accountButton:hover { background: #0f453212; }
+/* A phone shows only the middle of the clip, under plain paper. */
+@media (max-width: 767px) {
+  .header::before { display: none; }
+  :global(html[data-nav-tone="video"]) .header { background-color: #e9e1c9; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .header, .header::before, .bar nav a, .bar button, .accountName, .accountRole, .accountChevron { transition: none; }
+}

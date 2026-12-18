@@ -2,12 +2,12 @@ jest.mock("../src/repositories/user/notification.repository", () => ({ notificat
 jest.mock("../src/repositories/vehicle-booking.repository", () => ({ vehicleBookingRepository: {
   create: jest.fn(), findById: jest.fn(), findMine: jest.fn(), list: jest.fn(), count: jest.fn(), findForReport: jest.fn(),
   updateIfStatus: jest.fn(), deleteById: jest.fn(), findDepartReminders: jest.fn(), findOverdueForHr: jest.fn(),
-  findOverdueEmailDue: jest.fn(), findPendingOverdue: jest.fn(), claimFlag: jest.fn(), managerAccounts: jest.fn(),
+  findOverdueEmailDue: jest.fn(), findPendingSoon: jest.fn(), findPendingOverdue: jest.fn(), claimFlag: jest.fn(), managerAccounts: jest.fn(),
   findOpenByRequester: jest.fn(), requesterStates: jest.fn(),
 } }));
 jest.mock("../src/services/vehicle/vehicle-notifier", () => ({
   formatVietnamTime: (value: Date | null) => (value ? value.toISOString() : ""),
-  vehicleNotifier: { toRequester: jest.fn(), toHr: jest.fn(), emailHrOverdue: jest.fn(), emailRequesterChange: jest.fn(), emailRequesterArranged: jest.fn(), emailRequesterVehicleChange: jest.fn(), emailRequesterCancelled: jest.fn(), emailHrNew: jest.fn(), emailHrPendingOverdue: jest.fn() },
+  vehicleNotifier: { toRequester: jest.fn(), toHr: jest.fn(), emailHrOverdue: jest.fn(), emailRequesterChange: jest.fn(), emailRequesterArranged: jest.fn(), emailRequesterVehicleChange: jest.fn(), emailRequesterCancelled: jest.fn(), emailHrNew: jest.fn(), emailHrPendingSoon: jest.fn(), emailRequesterPendingOverdue: jest.fn() },
 }));
 jest.mock("../src/utils/vehicle/receipts", () => ({ removeVehicleReceiptFiles: jest.fn() }));
 jest.mock("../src/services/admin/audit-log.service", () => ({ auditLogService: { record: jest.fn(), getAuditLogs: jest.fn() } }));
@@ -46,6 +46,7 @@ beforeEach(() => {
   jest.setSystemTime(NOW);
   repo.create.mockImplementation(async (data) => ({ _id: new Types.ObjectId(), ...data }) as never);
   repo.requesterStates.mockResolvedValue(new Map());
+  repo.findPendingSoon.mockResolvedValue([] as never);
   repo.updateIfStatus.mockImplementation(((_id: string, _statuses: string[], update: { $set: object }) => Promise.resolve({ ...stored(), ...update.$set })) as never);
 });
 afterEach(() => jest.useRealTimers());
@@ -476,6 +477,17 @@ describe("validation", () => {
 });
 
 describe("reminders", () => {
+  it("start again when the departure time really changes, not when the form sends the same time", async () => {
+    repo.findById.mockResolvedValue(stored() as never);
+    const id = String(new Types.ObjectId());
+    await userVehicleService.update(user, id, { departAt: "2026-11-25T11:00" });
+    expect(repo.updateIfStatus.mock.lastCall![2]).toMatchObject({ $set: { departReminderSentAt: null, pendingSoonNotifiedAt: null, pendingOverdueNotifiedAt: null } });
+    await userVehicleService.update(user, id, { departAt: request.departAt, note: "x" });
+    const set = (repo.updateIfStatus.mock.lastCall![2] as { $set: object }).$set;
+    expect(set).not.toHaveProperty("pendingSoonNotifiedAt");
+    expect(set).not.toHaveProperty("departReminderSentAt");
+  });
+
   it("sends each reminder once: requester before departure, HR on overdue, HR email 30 minutes later", async () => {
     const trip = stored({ status: "arranged" });
     repo.findDepartReminders.mockResolvedValue([trip] as never);
@@ -499,18 +511,28 @@ describe("reminders", () => {
     expect(vehicleNotifier.toRequester).not.toHaveBeenCalled();
   });
 
-  it("15 minutes before departure the requester is reminded on the website only, also while still pending", async () => {
+  it("a request nobody handled 10 minutes before departure: web and email to HR only, once", async () => {
     const trip = stored({ status: "pending" });
-    repo.findDepartReminders.mockResolvedValue([trip] as never);
+    repo.findDepartReminders.mockResolvedValue([] as never);
     repo.findOverdueForHr.mockResolvedValue([] as never);
     repo.findOverdueEmailDue.mockResolvedValue([] as never);
     repo.findPendingOverdue.mockResolvedValue([] as never);
+    repo.findPendingSoon.mockResolvedValue([trip] as never);
     repo.claimFlag.mockResolvedValueOnce(true);
     await runVehicleReminders(NOW);
-    expect(vehicleNotifier.toRequester).toHaveBeenCalledWith(trip, "vehicle-reminder");
+    expect(repo.findPendingSoon).toHaveBeenCalledWith(NOW, 10 * 60_000);
+    expect(repo.claimFlag).toHaveBeenCalledWith(trip._id, "pendingSoonNotifiedAt", "pending");
+    expect(vehicleNotifier.toHr).toHaveBeenCalledWith(trip, "vehicle-pending-soon");
+    expect(vehicleNotifier.emailHrPendingSoon).toHaveBeenCalledWith(trip);
+    expect(vehicleNotifier.toRequester).not.toHaveBeenCalled();
+
+    jest.clearAllMocks();
+    repo.claimFlag.mockResolvedValue(false);
+    await runVehicleReminders(NOW);
+    expect(vehicleNotifier.emailHrPendingSoon).not.toHaveBeenCalled();
   });
 
-  it("a request still waiting 5 minutes after its departure: web to both sides and email to HR, once", async () => {
+  it("a request still waiting 5 minutes after its departure: web and email to the requester only, once", async () => {
     const trip = stored({ status: "pending" });
     repo.findDepartReminders.mockResolvedValue([] as never);
     repo.findOverdueForHr.mockResolvedValue([] as never);
@@ -519,15 +541,15 @@ describe("reminders", () => {
     repo.claimFlag.mockResolvedValueOnce(true);
     await runVehicleReminders(NOW);
     expect(repo.findPendingOverdue).toHaveBeenCalledWith(new Date(NOW.getTime() - 5 * 60_000));
-    expect(repo.claimFlag).toHaveBeenCalledWith(trip._id, "pendingOverdueNotifiedAt");
-    expect(vehicleNotifier.toHr).toHaveBeenCalledWith(trip, "vehicle-pending-overdue");
+    expect(repo.claimFlag).toHaveBeenCalledWith(trip._id, "pendingOverdueNotifiedAt", "pending");
+    expect(vehicleNotifier.toHr).not.toHaveBeenCalled();
     expect(vehicleNotifier.toRequester).toHaveBeenCalledWith(trip, "vehicle-pending-overdue");
-    expect(vehicleNotifier.emailHrPendingOverdue).toHaveBeenCalledWith(trip);
+    expect(vehicleNotifier.emailRequesterPendingOverdue).toHaveBeenCalledWith(trip);
 
     jest.clearAllMocks();
     repo.findPendingOverdue.mockResolvedValue([trip] as never);
     repo.claimFlag.mockResolvedValue(false);
     await runVehicleReminders(NOW);
-    expect(vehicleNotifier.emailHrPendingOverdue).not.toHaveBeenCalled();
+    expect(vehicleNotifier.emailRequesterPendingOverdue).not.toHaveBeenCalled();
   });
 });

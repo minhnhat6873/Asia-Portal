@@ -5,12 +5,13 @@ import { CalendarX2, Clock3, MapPin, Plus, Trash2, UsersRound } from "lucide-rea
 import { useCallback, useEffect, useState } from "react";
 import { cancelMyBooking, getMyMeetingBookings, type MyMeetingBooking } from "@/services/meeting.service";
 import { showToast } from "@/features/admin/auth/notify";
+import { canCancelMeeting } from "@/lib/meetingSchedule";
 import AccountShell, { Card } from "./AccountShell";
 
 const ROOMS: Record<string, string> = { "room-01": "Phòng 1 · Tầng 1", "room-02": "Phòng 2 · Tầng 1" };
 const formatDate = (value: string) => value.split("-").reverse().join("/");
 
-function MeetingRow({ booking, onCancel, busy }: { booking: MyMeetingBooking; onCancel?: (booking: MyMeetingBooking) => void; busy?: boolean }) {
+function MeetingRow({ booking, onCancel, busy, now }: { booking: MyMeetingBooking; onCancel?: (booking: MyMeetingBooking) => void; busy?: boolean; now: Date }) {
   const [year, month, day] = booking.date.split("-");
   const upcoming = Boolean(onCancel);
   return (
@@ -28,12 +29,12 @@ function MeetingRow({ booking, onCancel, busy }: { booking: MyMeetingBooking; on
       <div className="min-w-0 flex-1 px-5 py-4">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <p className="min-w-0 truncate text-base font-bold text-slate-900" title={booking.title}>{booking.title}</p>
-          {upcoming ? (
+          {upcoming && canCancelMeeting(booking, now) ? (
             <button type="button" disabled={busy} onClick={() => onCancel?.(booking)} className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-rose-200 px-3 py-1.5 text-xs font-bold text-rose-600 hover:bg-rose-50 disabled:cursor-wait disabled:opacity-60">
               <Trash2 aria-hidden="true" size={14} />{busy ? "Đang hủy…" : "Hủy lịch"}
             </button>
           ) : (
-            <span className="shrink-0 rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-semibold text-slate-500">Đã kết thúc</span>
+            <span className="shrink-0 rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-semibold text-slate-500">{upcoming ? "Đã bắt đầu" : "Đã kết thúc"}</span>
           )}
         </div>
         <dl className="mt-4 grid gap-4 text-sm sm:grid-cols-2">
@@ -70,6 +71,11 @@ function EmptyState({ text }: { text: string }) {
 }
 
 export default function MyMeetingsPage() {
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(new Date()), 30_000);
+    return () => window.clearInterval(timer);
+  }, []);
   const [data, setData] = useState<{ upcoming: MyMeetingBooking[]; past: MyMeetingBooking[] } | null>(null);
   const [error, setError] = useState("");
   const [cancelling, setCancelling] = useState<string | null>(null);
@@ -88,6 +94,11 @@ export default function MyMeetingsPage() {
 
   const cancel = async (booking: MyMeetingBooking) => {
     if (cancelling) return;
+    if (!canCancelMeeting(booking)) {
+      showToast("Không hủy được lịch họp", "Cuộc họp đã bắt đầu. Vui lòng liên hệ quản trị viên.", "error");
+      setNow(new Date());
+      return;
+    }
     if (!window.confirm(`Hủy cuộc họp "${booking.title}" lúc ${booking.start} ngày ${formatDate(booking.date)}?`)) return;
     setCancelling(booking.id);
     try {
@@ -116,13 +127,13 @@ export default function MyMeetingsPage() {
           <section aria-label="Sắp tới">
             <SectionTitle title="Sắp tới" count={data.upcoming.length} />
             {data.upcoming.length ? (
-              <ul className="space-y-3 px-5 pb-5 sm:px-6">{data.upcoming.map((booking) => <MeetingRow key={booking.id} booking={booking} onCancel={cancel} busy={cancelling === booking.id} />)}</ul>
+              <ul className="space-y-3 px-5 pb-5 sm:px-6">{data.upcoming.map((booking) => <MeetingRow key={booking.id} booking={booking} now={now} onCancel={cancel} busy={cancelling === booking.id} />)}</ul>
             ) : <EmptyState text="Bạn chưa có cuộc họp nào sắp diễn ra." />}
           </section>
           <section aria-label="Đã diễn ra" className="border-t border-slate-100">
             <SectionTitle title="Đã diễn ra" note="(15 ngày gần nhất)" count={data.past.length} />
             {data.past.length ? (
-              <ul className="space-y-3 bg-slate-50/60 px-5 py-5 sm:px-6">{data.past.map((booking) => <MeetingRow key={booking.id} booking={booking} />)}</ul>
+              <ul className="space-y-3 bg-slate-50/60 px-5 py-5 sm:px-6">{data.past.map((booking) => <MeetingRow key={booking.id} booking={booking} now={now} />)}</ul>
             ) : <EmptyState text="Chưa có cuộc họp nào trong 15 ngày qua." />}
           </section>
         </div>

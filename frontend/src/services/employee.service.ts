@@ -1,4 +1,4 @@
-import { apiGet } from "./api";
+import { apiGetWithTimeout } from "./api";
 import type {
   Employee,
   EmployeeListParams,
@@ -10,7 +10,7 @@ interface ApiEmployee extends Omit<Employee, "id"> {
 }
 
 export async function getPublicEmployeeDepartments(signal?: AbortSignal): Promise<string[]> {
-  return apiGet<string[]>("/user/employees/departments", signal);
+  return apiGetWithTimeout<string[]>("/user/employees/departments", signal);
 }
 
 interface ApiEmployeeListResult {
@@ -31,7 +31,7 @@ export async function getPublicEmployees(
   params: EmployeeListParams,
   signal?: AbortSignal,
 ): Promise<EmployeeListResult> {
-  const result = await apiGet<ApiEmployeeListResult>(
+  const result = await apiGetWithTimeout<ApiEmployeeListResult>(
     `/user/employees${buildQuery(params)}`,
     signal,
   );

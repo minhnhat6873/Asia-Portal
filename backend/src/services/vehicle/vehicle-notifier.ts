@@ -42,8 +42,8 @@ const hrRequestRows = (trip: StoredVehicleBooking): [string, string][] => [
   ["Điểm đến", trip.destination],
 ];
 
-/** The trip as the requester needs it in an email: where, when and which car. */
-const requesterTripRows = (trip: StoredVehicleBooking): [string, string][] => [
+/** The request as the requester knows it: what, where and when. */
+const requesterRequestRows = (trip: StoredVehicleBooking): [string, string][] => [
   ...(trip.forOther ? [["Đặt giúp cho", `${trip.forOtherName} · ${trip.forOtherPhone}`]] as [string, string][] : []),
   ["Mục đích", PURPOSE_LABEL[trip.purpose]],
   [trip.purpose === "delivery" ? "Hàng" : "Khách hàng", trip.purpose === "delivery" ? (trip.goodsDescription ?? "") : trip.customerName],
@@ -51,6 +51,11 @@ const requesterTripRows = (trip: StoredVehicleBooking): [string, string][] => [
   ["Điểm đón", trip.pickup],
   ["Điểm đến", trip.destination],
   ...(trip.extraDestinations ?? []).map((destination, index): [string, string] => [`Điểm đến ${index + 2}`, destination]),
+];
+
+/** The trip as the requester needs it in an email: the request and which car. */
+const requesterTripRows = (trip: StoredVehicleBooking): [string, string][] => [
+  ...requesterRequestRows(trip),
   ["Xe", trip.vehicleType ? TYPE_LABEL[trip.vehicleType] : "HR chưa sắp xếp xe"],
   ...(trip.driverName || trip.driverPhone ? [["Tài xế", [trip.driverName, trip.driverPlate, trip.driverPhone].filter(Boolean).join(" · ")] as [string, string]] : []),
 ];
@@ -81,26 +86,28 @@ export const vehicleNotifier = {
         "vehicle-updated": change?.items.length ? "HR đã đổi giờ/lộ trình chuyến xe của bạn" : change ? "HR gửi lời nhắn về chuyến xe của bạn" : "HR đã đổi thông tin xe/tài xế cho chuyến của bạn",
         "vehicle-completed": "Chuyến xe đã hoàn thành",
         "vehicle-cancelled": "Chuyến xe đã bị hủy",
-        "vehicle-reminder": "Chuyến xe khởi hành sau 15 phút",
+        // Counted, not fixed at 15: HR may arrange the car only a few minutes before departure.
+        "vehicle-reminder": `Chuyến xe khởi hành sau ${Math.max(1, Math.ceil((trip.departAt.getTime() - Date.now()) / 60_000))} phút`,
         "vehicle-pending-overdue": "Yêu cầu đặt xe của bạn chưa được HR xử lý",
       } as const;
       const message = type === "vehicle-pending-overdue" ? shorten(`Đã quá giờ đi mà HR chưa xử lý, vui lòng liên hệ HR. · ${summary(trip)}`, 480)
         : change ? shorten(`${changeText(change)} · ${summary(trip)}`, 480)
         : type === "vehicle-cancelled" && trip.cancel?.reason ? shorten(`Lý do: ${trip.cancel.reason} · ${summary(trip)}`, 480) : summary(trip);
       const data = { type, refId: String(trip._id), link: REQUESTER_LINK, title: titles[type], message };
-      // Updates replace the previous one so the latest change shows as unread.
-      if (type === "vehicle-updated") await notificationRepository.replaceForAccounts([trip.requester.accountId], data);
+      // Updates replace the previous one so the latest change shows as unread; so do reminders,
+      // which come again when the departure time changes.
+      if (type === "vehicle-updated" || type === "vehicle-reminder" || type === "vehicle-pending-overdue") await notificationRepository.replaceForAccounts([trip.requester.accountId], data);
       else await notificationRepository.insertForAccounts([trip.requester.accountId], data);
     });
   },
 
-  toHr(trip: StoredVehicleBooking, type: Extract<NotificationType, "vehicle-new" | "vehicle-arrived" | "vehicle-overdue" | "vehicle-pending-overdue" | "vehicle-request-updated" | "vehicle-request-cancelled" | "vehicle-requester-removed">) {
+  toHr(trip: StoredVehicleBooking, type: Extract<NotificationType, "vehicle-new" | "vehicle-arrived" | "vehicle-overdue" | "vehicle-pending-soon" | "vehicle-request-updated" | "vehicle-request-cancelled" | "vehicle-requester-removed">) {
     return safely(type, async () => {
       const titles = {
         "vehicle-new": `Yêu cầu đặt xe mới từ ${trip.requester.name}`,
         "vehicle-arrived": `${trip.requester.name} báo đã đi xong, cần chốt chuyến`,
         "vehicle-overdue": "Chuyến xe quá giờ hoàn thành, chưa chốt",
-        "vehicle-pending-overdue": "Yêu cầu đặt xe đã quá giờ đi mà chưa được xử lý",
+        "vehicle-pending-soon": "Yêu cầu đặt xe sắp đến giờ đi mà chưa được xử lý",
         "vehicle-request-updated": `${trip.requester.name} đã sửa yêu cầu đặt xe`,
         "vehicle-request-cancelled": `${trip.requester.name} đã hủy yêu cầu đặt xe`,
         "vehicle-requester-removed": `Đã tự hủy chuyến của ${trip.requester.name}: tài khoản người đặt không còn hoạt động`,
@@ -109,13 +116,13 @@ export const vehicleNotifier = {
       const accounts = (await vehicleBookingRepository.managerAccounts()).map((account) => account.id);
       const cancelled = type === "vehicle-request-cancelled" || type === "vehicle-requester-removed";
       if (cancelled) {
-        // Nothing is left to arrange: earlier "new"/"edited" notices would open a cancelled trip.
-        await Promise.all([notificationRepository.removeByRef("vehicle-new", refId), notificationRepository.removeByRef("vehicle-request-updated", refId)]);
+        // Nothing is left to arrange: earlier "new"/"edited"/"departs soon" notices would open a cancelled trip.
+        await Promise.all((["vehicle-new", "vehicle-request-updated", "vehicle-pending-soon"] as const).map((notice) => notificationRepository.removeByRef(notice, refId)));
       }
       const message = cancelled && trip.cancel?.reason ? shorten(`Lý do: ${trip.cancel.reason} · ${summary(trip)}`, 480) : summary(trip);
       const data = { type, refId, link: hrLink(trip), title: titles[type], message };
-      // Repeated edits replace the previous notice so it shows once, as new and unread.
-      if (type === "vehicle-request-updated") await notificationRepository.replaceForAccounts(accounts, data);
+      // Repeated edits (and a reminder for a changed time) replace the previous notice so it shows once, as new and unread.
+      if (type === "vehicle-request-updated" || type === "vehicle-pending-soon") await notificationRepository.replaceForAccounts(accounts, data);
       else await notificationRepository.insertForAccounts(accounts, data);
     });
   },
@@ -132,14 +139,29 @@ export const vehicleNotifier = {
     });
   },
 
-  /** Email to every vehicle manager (online or not) when a request is still waiting after its departure time. */
-  emailHrPendingOverdue(trip: StoredVehicleBooking) {
-    return safely("email yêu cầu quá giờ chưa xử lý", async () => {
+  /** Email to every vehicle manager (online or not) when a request departs in 10 minutes and nobody handled it. */
+  emailHrPendingSoon(trip: StoredVehicleBooking) {
+    return safely("email yêu cầu sắp đến giờ chưa xử lý", async () => {
       await emailManagers(await vehicleBookingRepository.managerAccounts(), {
-        subject: `[Quá giờ] Yêu cầu đặt xe chưa được xử lý - ${trip.requester.name}`,
-        heading: "Yêu cầu đặt xe đã quá giờ đi 5 phút mà chưa được xử lý",
+        subject: `[Sắp đến giờ đi] Yêu cầu đặt xe chưa được xử lý - ${trip.requester.name} (${formatVietnamTime(trip.departAt)})`,
+        heading: "Yêu cầu đặt xe sắp đến giờ đi mà chưa được xử lý",
         rows: hrRequestRows(trip),
-        footer: "Vui lòng xử lý ngay (sắp xếp xe hoặc hủy kèm lý do) và liên hệ người đặt.",
+        footer: "Vui lòng vào trang quản trị > Quản lý đặt xe để sắp xếp xe, hoặc hủy yêu cầu kèm lý do để người đặt kịp chủ động.",
+      });
+    });
+  },
+
+  /** Email to the requester (only them) when HR still has not handled the request 5 minutes after departure. */
+  emailRequesterPendingOverdue(trip: StoredVehicleBooking) {
+    return safely("email báo người đặt HR chưa xử lý", async () => {
+      if (!(await requesterReachable(trip))) return;
+      await emailService.sendNotice(trip.requester.email, {
+        subject: `Yêu cầu đặt xe lúc ${formatVietnamTime(trip.departAt)} chưa được HR xử lý`,
+        heading: "HR chưa xử lý yêu cầu đặt xe của bạn",
+        greeting: `Xin chào ${trip.requester.name},`,
+        intro: "Đã quá giờ đi 5 phút nhưng HR chưa xử lý yêu cầu đặt xe của bạn, nên hiện chưa có xe được sắp xếp cho chuyến này.",
+        rows: requesterRequestRows(trip),
+        footer: "Vui lòng liên hệ trực tiếp HR để được hỗ trợ. Nếu không còn cần xe, bạn có thể hủy yêu cầu trong mục Chuyến xe của tôi.",
       });
     });
   },

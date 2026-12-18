@@ -1,7 +1,7 @@
 import { getEmployeeDepartmentLabel } from "@/components/ui/employee-department-options";
 import type { NewsItem } from "@/config/news";
 import { stripHtml } from "@/utils/stripHtml";
-import { apiGet } from "./api";
+import { apiGetWithTimeout } from "./api";
 
 interface ApiMedia {
   _id: string;
@@ -35,7 +35,7 @@ export interface PublicMediaListResult {
   pagination: { page: number; limit: number; total: number; totalPages: number };
 }
 
-const FALLBACK_IMAGE = "/assets/images/truyenthong1.png";
+const FALLBACK_IMAGE = "/assets/images/truyenthong1.webp";
 
 function formatDate(value: string): string {
   const date = new Date(value);
@@ -69,10 +69,10 @@ export async function getPublicMedia(params: PublicMediaListParams = {}, signal?
   Object.entries(params).forEach(([key, value]) => {
     if (value !== undefined && value !== "") query.set(key, String(value));
   });
-  const result = await apiGet<{ items: ApiMedia[]; pagination: PublicMediaListResult["pagination"] }>(`/user/media${query.size ? `?${query}` : ""}`, signal);
+  const result = await apiGetWithTimeout<{ items: ApiMedia[]; pagination: PublicMediaListResult["pagination"] }>(`/user/media${query.size ? `?${query}` : ""}`, signal);
   return { ...result, items: result.items.map(mapPublicMedia) };
 }
 
 export async function getPublicMediaById(id: string, signal?: AbortSignal): Promise<NewsItem> {
-  return mapPublicMedia(await apiGet<ApiMedia>(`/user/media/${encodeURIComponent(id)}`, signal));
+  return mapPublicMedia(await apiGetWithTimeout<ApiMedia>(`/user/media/${encodeURIComponent(id)}`, signal));
 }

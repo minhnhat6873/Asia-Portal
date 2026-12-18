@@ -42,3 +42,14 @@ it("keeps ordinary notices unchanged when no trip fields changed", async () => {
   expect(html).toContain("Tài xế sẽ gọi trước");
   expect(html).not.toContain("<s ");
 });
+
+it("shows an intro paragraph before the rows, escaped, in both versions", async () => {
+  await emailService.sendNotice("recipient@example.com", {
+    subject: "Chưa xử lý", heading: "Chưa xử lý", greeting: "Xin chào An,", intro: "Chưa có xe <b>nào</b>.",
+    rows: [["Giờ đi", "10:00"]], footer: "Liên hệ HR.",
+  });
+  const { html, text } = sendMail.mock.calls[0]![0];
+  expect(html).toContain("Chưa có xe &lt;b&gt;nào&lt;/b&gt;.");
+  expect(html.indexOf("Chưa có xe")).toBeLessThan(html.indexOf("Giờ đi"));
+  expect(text).toBe("Xin chào An, Chưa có xe <b>nào</b>. Giờ đi: 10:00. Liên hệ HR.");
+});

@@ -11,6 +11,7 @@ import { getPublicMedia, getPublicMediaById } from "@/services/media.service";
 import NewsArticle from "./components/NewsArticle";
 
 export default function NewsDetailPage({ id }: { id: string }) {
+  const [reloadKey, setReloadKey] = useState(0);
   const [item, setItem] = useState<NewsItem | null>(null);
   const [latest, setLatest] = useState<NewsItem[]>([]);
   const [related, setRelated] = useState<NewsItem[]>([]);
@@ -50,17 +51,13 @@ export default function NewsDetailPage({ id }: { id: string }) {
         setRelated(select(category.status === "fulfilled" ? category.value.items : [], 6));
       }).catch((reason: unknown) => {
         if (!controller.signal.aborted) {
-          setItem(null);
           setError(reason instanceof ApiError && reason.status === 404 ? "Bài viết không tồn tại." : reason instanceof Error ? reason.message : "Không thể tải bài viết.");
         }
       }).finally(() => { inFlight = false; if (!controller.signal.aborted) setIsLoading(false); });
     };
     refresh();
-    const refreshWhenVisible = () => { if (document.visibilityState === "visible") refresh(); };
-    const timer = window.setInterval(refreshWhenVisible, 60_000);
-    window.addEventListener("focus", refreshWhenVisible);
-    return () => { controller.abort(); window.clearInterval(timer); window.removeEventListener("focus", refreshWhenVisible); };
-  }, [id]);
+    return () => controller.abort();
+  }, [id, reloadKey]);
 
   return (
     <main className="min-h-screen bg-white">
@@ -74,6 +71,7 @@ export default function NewsDetailPage({ id }: { id: string }) {
       ) : item ? <NewsArticle item={item} latest={latest} related={related} /> : (
         <div className="mx-auto max-w-4xl px-4 py-24 text-center">
           <h1 role="alert" className="text-2xl font-black text-news-navy">{error}</h1>
+          <button type="button" onClick={() => { setIsLoading(true); setReloadKey(key => key + 1); }} className="mt-5 mr-3 rounded-full bg-news-green px-5 py-3 font-bold text-white">Thử lại</button>
           <Link href="/user/news" className="mt-5 inline-block rounded-full bg-news-green px-5 py-3 font-bold text-white">Quay lại danh sách</Link>
         </div>
       )}

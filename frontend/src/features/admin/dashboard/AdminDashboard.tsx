@@ -518,7 +518,7 @@ export default function AdminDashboard(_props: AdminDashboardProps) {
       <header className={`flex shrink-0 items-center justify-between bg-white px-4 sm:px-6 lg:px-8 ${activeTab === 'meetings' ? 'h-[60px]' : 'h-[76px]'}`}>
           <Link href="/admin/dashboard" className="flex min-w-0 items-center gap-2 rounded-xl sm:gap-3 outline-none transition-opacity hover:opacity-80 focus-visible:ring-2 focus-visible:ring-emerald-500">
           <span className="flex h-12 w-12 shrink-0 items-center justify-center">
-            <Image src="/assets/images/asia-logo.png" alt="Asia Food & Beverage co.ltd" width={48} height={48} className="h-12 w-12 object-contain" />
+            <Image src="/assets/images/asia-logo.webp" alt="Asia Food & Beverage co.ltd" width={48} height={48} className="h-12 w-12 object-contain" />
           </span>
           <span className="min-w-0">
             <span className="block truncate text-xs font-black leading-tight tracking-[-0.035em] text-[#082c5c] sm:text-lg">Asia Food &amp; Beverage co.ltd</span>
