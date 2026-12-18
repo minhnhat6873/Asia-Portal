@@ -4,7 +4,7 @@ import { safeSitePath } from "@/lib/safeRedirect";
 export type NotificationType = "news" | "meeting-booked" | "meeting-reminder"
   | "meeting-updated" | "meeting-cancelled"
   | "vehicle-arranged" | "vehicle-updated" | "vehicle-completed" | "vehicle-cancelled" | "vehicle-reminder"
-  | "vehicle-new" | "vehicle-arrived" | "vehicle-overdue" | "vehicle-pending-overdue"
+  | "vehicle-new" | "vehicle-arrived" | "vehicle-overdue" | "vehicle-pending-soon" | "vehicle-pending-overdue"
   | "vehicle-request-updated" | "vehicle-request-cancelled" | "vehicle-requester-removed";
 
 export interface UserNotification {

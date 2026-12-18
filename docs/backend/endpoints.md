@@ -17,7 +17,7 @@ Tất cả endpoint đi qua middleware toàn cục tại `backend/index.ts`: Hel
 | GET | `/user/meetings` | USER GATE | `getBookings` | `meetingService.getBookings` | `{ items, pagination }`, email được che, `isMine` cho lịch của người đang xem |
 | GET | `/user/meetings/mine` | USER GATE | `getMyBookings` | `userMeetingBookingService.mine` | `{ upcoming, past }` (15 ngày gần nhất), email đầy đủ của chính mình |
 | POST | `/user/meetings/bookings` | USER GATE, limiter theo account, validate body | `bookMeeting` | `userMeetingBookingService.book` | 201; booking mới. Tên/email lấy từ tài khoản, bỏ qua giá trị gửi lên; không còn OTP |
-| POST | `/user/meetings/bookings/:id/cancel` | USER GATE, limiter theo account | `cancelMyBooking` | `userMeetingBookingService.cancel` | chỉ người đặt (cùng email) hủy được, trước khi họp kết thúc; người khác nhận 404 |
+| POST | `/user/meetings/bookings/:id/cancel` | USER GATE, limiter theo account | `cancelMyBooking` | `userMeetingBookingService.cancel` | chỉ người đặt (cùng email) hủy được, trước khi họp bắt đầu; từ đúng giờ bắt đầu trả 409, người khác nhận 404 |
 | POST | `/user/feedback` | USER GATE, limiter | `createFeedback` | `userFeedbackService.create` | 201; gửi có tên thì tên/email lấy từ tài khoản |
 | GET | `/user/account/profile` | USER GATE | `getProfile` | `userProfileService.profile` | tài khoản + hồ sơ nhân viên cùng email (chỉ xem) |
 | POST | `/user/account/change-password` | USER GATE, limiter theo account, validate body | `changePassword` | `userAuthService.changePassword` | đổi mật khẩu, thu hồi mọi phiên, cấp phiên mới cho thiết bị hiện tại |
@@ -167,7 +167,7 @@ Kiểm tra dữ liệu (frontend `src/lib/vehicleValidation.ts` và backend dùn
 | GET | `/admin/vehicles/report/export?month=YYYY-MM` | `vehicles:manage` | file Excel |
 | GET/POST | `/admin/notifications`, `/unread-count`, `/read-all`, `/:id/read` | ADMIN GATE | chuông thông báo trong trang quản trị |
 
-Nhắc tự động (job `vehicle-booking-reminder`, mỗi phút): người đặt được nhắc trên web trước giờ đi 15 phút (không gửi email nhắc; người đặt đã nhận email khi HR sắp xếp xe). HR được báo trên web khi có yêu cầu mới, khi người đặt bấm "Đã đi xong", hoặc khi quá giờ hoàn thành dự kiến mà chưa chốt. 30 phút sau lần báo đó mà vẫn chưa chốt thì gửi email cho mọi tài khoản có quyền `vehicles:manage`.
+Nhắc tự động (job `vehicle-booking-reminder`, mỗi phút): người đặt được nhắc trên web trước giờ đi 15 phút nếu HR đã sắp xếp xe (không gửi email nhắc; người đặt đã nhận email khi HR sắp xếp xe). HR được báo trên web khi có yêu cầu mới, khi người đặt bấm "Đã đi xong", hoặc khi quá giờ hoàn thành dự kiến mà chưa chốt. 30 phút sau lần báo đó mà vẫn chưa chốt thì gửi email cho mọi tài khoản có quyền `vehicles:manage`.
 Thông báo vàng ở danh sách chuyến (`waiting` của `GET /admin/vehicles`) chỉ đếm yêu cầu `pending`.
 "Đã đi xong" (`markArrived`) chỉ nhận từ giờ đi trở đi (trước đó trả 409). Khi chốt chuyến `arrived` có `arrivedAt` sau giờ đi, server lấy `arrivedAt` làm `actualEndAt` và bỏ qua giờ HR gửi lên; HR chỉ nhập giá thật (xe ngoài). Chuyến `arrived` không sửa được xe, tài xế, giờ hay lộ trình nữa (`PATCH` sắp xếp trả 409).
 
@@ -177,5 +177,7 @@ Tài khoản người đặt bị xóa (vào thùng rác) hoặc bị khóa (kh�
 
 - Yêu cầu mới: báo trên web và gửi email cho tất cả HR (kể cả người đang mở trang `/admin`).
 - Email cho người đặt (mỗi thao tác của HR tối đa một email): khi HR sắp xếp xe (`emailRequesterArranged`, kèm thay đổi giờ/lộ trình hoặc lời nhắn nếu có cùng lúc); khi HR đổi giờ/lộ trình hoặc gửi lời nhắn sau đó (`emailRequesterChange`); khi HR đổi loại xe, tài xế, biển số hoặc SĐT tài xế (`emailRequesterVehicleChange`); khi HR hủy chuyến (`emailRequesterCancelled`). Chỉ đổi giá dự kiến hoặc giờ hoàn thành dự kiến (thông tin riêng của HR) thì người đặt không nhận thông báo nào.
-- Yêu cầu vẫn `pending` sau giờ đi 5 phút: báo trên web cho HR và người đặt, gửi email cho tất cả HR (kể cả người đang mở web). Mỗi yêu cầu chỉ gửi một lần (cờ `pendingOverdueNotifiedAt`), bỏ qua yêu cầu có giờ đi cũ hơn 24 giờ.
+- Yêu cầu vẫn `pending` khi còn 10 phút đến giờ đi: báo trên web và gửi email cho tất cả HR (`emailHrPendingSoon`, cờ `pendingSoonNotifiedAt`).
+- Yêu cầu vẫn `pending` sau giờ đi 5 phút: chỉ báo người đặt, trên web và qua email (`emailRequesterPendingOverdue`, cờ `pendingOverdueNotifiedAt`); bỏ qua yêu cầu có giờ đi cũ hơn 24 giờ.
+- Mỗi lần nhắc trên chỉ gửi một lần cho mỗi yêu cầu; đổi sang giờ đi khác thì tính lại từ đầu.
 - Gửi email cho từng HR riêng; một địa chỉ lỗi không chặn các địa chỉ khác.

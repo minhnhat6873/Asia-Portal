@@ -188,8 +188,8 @@ export default function WanaJuiceShowcase() {
     >
       <div className="page-container">
         <header className={styles.header}>
-          <p className={styles.label}>Asia – Growing Together</p>
-          <h2 id="wana-products-title" className={styles.title}>Nước ép trái cây Wana</h2>
+          <p className={styles.label}>Sản phẩm của chúng tôi</p>
+          <h2 id="wana-products-title" className={styles.title}>Nước ép trái cây <span className="whitespace-nowrap">Asia F&amp;B</span></h2>
           <p className={styles.lead}>
             Năm hương vị nhiệt đới đóng lon nhôm 330ml, sản xuất tại Việt Nam và xuất khẩu ra thị trường quốc tế.
           </p>

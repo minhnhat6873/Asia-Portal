@@ -25,7 +25,7 @@ export const NOTIFICATION_ICONS: Record<NotificationType, typeof Bell> = {
   "meeting-cancelled": CalendarX2,
   "vehicle-arranged": CarFront, "vehicle-updated": CarFront, "vehicle-completed": CarFront, "vehicle-cancelled": CarFront,
   "vehicle-reminder": CarFront, "vehicle-new": CarFront, "vehicle-arrived": CarFront, "vehicle-overdue": CarFront,
-  "vehicle-pending-overdue": CarFront,
+  "vehicle-pending-soon": CarFront, "vehicle-pending-overdue": CarFront,
   "vehicle-request-updated": CarFront, "vehicle-request-cancelled": CarFront, "vehicle-requester-removed": CarFront,
 };
 

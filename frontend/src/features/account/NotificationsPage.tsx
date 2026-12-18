@@ -38,7 +38,7 @@ function iconFor(type: NotificationType, purpose?: Purpose): { Icon: typeof Bell
   if (type === "vehicle-request-updated") return { Icon: Pencil, tone: "bg-sky-50 text-sky-600 ring-sky-100" };
   if (type === "meeting-cancelled") return { Icon: CalendarX2, tone: "bg-rose-50 text-rose-500 ring-rose-100" };
   if (type === "meeting-updated") return { Icon: CalendarClock, tone: "bg-amber-50 text-amber-600 ring-amber-100" };
-  if (type === "vehicle-overdue" || type === "vehicle-reminder") return { Icon: Clock3, tone: "bg-amber-50 text-amber-600 ring-amber-100" };
+  if (type === "vehicle-overdue" || type === "vehicle-reminder" || type === "vehicle-pending-soon" || type === "vehicle-pending-overdue") return { Icon: Clock3, tone: "bg-amber-50 text-amber-600 ring-amber-100" };
   if (type.startsWith("vehicle-")) return purpose === "delivery" ? { Icon: Package, tone: "bg-amber-50 text-amber-600 ring-amber-100" } : { Icon: CarFront, tone: "bg-blue-50 text-blue-600 ring-blue-100" };
   if (type === "meeting-booked") return { Icon: CalendarCheck2, tone: "bg-violet-50 text-violet-600 ring-violet-100" };
   if (type === "meeting-reminder") return { Icon: CalendarClock, tone: "bg-violet-50 text-violet-600 ring-violet-100" };

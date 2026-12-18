@@ -121,8 +121,10 @@ function buildTrip(input: Partial<VehicleRequestInput>, current: Partial<Vehicle
     throw fieldError("expectedEndAt", `Thời gian hoàn thành dự kiến cách giờ đi tối đa ${VEHICLE_MAX_EXPECTED_END_DAYS} ngày.`);
   }
   if (expectedEndAt && returnAt && expectedEndAt < returnAt) throw fieldError("expectedEndAt", "Thời gian hoàn thành dự kiến không được trước giờ về.");
-  // A changed time starts the reminders again.
-  if (has("departAt")) (next as Record<string, unknown>).departReminderSentAt = null;
+  // A changed time starts the reminders again (forms send the time even when it stays the same).
+  if (has("departAt") && current?.departAt?.getTime() !== departAt.getTime()) {
+    Object.assign(next, { departReminderSentAt: null, pendingSoonNotifiedAt: null, pendingOverdueNotifiedAt: null });
+  }
   if (has("expectedEndAt")) Object.assign(next, { hrOverdueNotifiedAt: null, hrOverdueEmailedAt: null });
   return next;
 }

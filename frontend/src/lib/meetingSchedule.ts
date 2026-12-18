@@ -27,6 +27,11 @@ export function getVietnamBookingNow(now = new Date()): { date: string; time: st
   return { date: `${values.year}-${values.month}-${values.day}`, time: `${values.hour}:${values.minute}` };
 }
 
+export function canCancelMeeting(booking: { date: string; start: string }, now = new Date()): boolean {
+  const current = getVietnamBookingNow(now);
+  return booking.date > current.date || (booking.date === current.date && booking.start > current.time);
+}
+
 export function getFutureMeetingTimes(date: string, now = new Date()): string[] {
   const current = getVietnamBookingNow(now);
   return MEETING_START_TIMES.filter((time) => date > current.date || (date === current.date && time > current.time));

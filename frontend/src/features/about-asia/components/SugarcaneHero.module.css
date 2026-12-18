@@ -1,90 +1,162 @@
 /*
  * Values set by SugarcaneHero.tsx as the intro plays (0 → 1):
- *   --morph   clip can → banner can      --video-opacity  clip layer
- *   --text    copy reveal                --intro          first caption
+ *   --rise   banner hills come up from below           --sky-in  banner sky and sun over the clip
+ *   --can    page's can over the clip's can            --grow    from the clip can's place and size
+ *   --hop / --land  its small jump (0 → 1 → 0)         --text    words rise      --intro  first caption
+ *   --lean   mouse position, -1 left … 1 right
  *
- * Can positions, measured as fractions of the 16:9 pictures:
- *   last clip frame: centre 50% / 52.85%, height 67.9%
- *   banner:          centre 73% / 50.6%, height 84.9%
- * The clip moves by the difference (23%, -2.25%) and grows 1.27×; the banner does the reverse,
- * so the two cans stay on top of each other while one fades into the other.
+ * Positions are fractions of one 16:9 box shared by the field and the can. The can stands at 50%,
+ * from 18.7% to 89.1% of the height; the clip's can stands on the same line.
  *
- * Background goes from the clip's dark olive edge (#1b2a14) to the banner's deep green (#0b1f04);
- * the navigation bar follows the same two colours (Navbar.module.css).
+ * The navigation bar follows the clip's paper, then the banner's sky (Navbar.module.css).
  */
 .scene {
-  --morph: 0;
-  --video-opacity: 1;
+  --rise: 0;
+  --sky-in: 0;
+  --can: 0;
+  --grow: 1;
+  --hop: 0;
+  --land: 0;
   --text: 0;
   --intro: 1;
-  --bg: color-mix(in srgb, #0b1f04 calc(var(--morph) * 100%), #1b2a14);
+  --lean: 0;
+  --from-scale: 1;
+  --from-x: 0px;
+  --from-y: 0px;
+  --paper: #e9e1c9;
+  --sky: #f4e8cd;
+  --ink: #0f4532;
+  --coral: #f7935f;
   position: relative;
-  color: #fffde6;
-  background: var(--bg);
+  background: var(--paper);
 }
 
 .stage {
+  /* Height of the 16:9 box. */
+  --box: 100cqh;
+  --margin: clamp(20px, 4cqw, 88px);
+  /* "SUGAR" and "CANE" stand on either side of the can: room for one word, then its size. */
+  --side: calc(50cqw - 13.9cqh - clamp(12px, 2.4cqw, 48px) - var(--margin));
+  --size: min(calc(var(--side) / 3.38), 19.5cqh);
   position: relative;
   height: calc(100svh - 89px);
   min-height: 560px;
   overflow: hidden;
   isolation: isolate;
   container-type: size;
-  background: var(--bg);
+  background: var(--paper);
 }
-.stage a:focus-visible { outline: 2px solid #e2f794; outline-offset: 7px; }
+.stage a:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; box-shadow: 0 0 0 3px #fff7e6; }
+
+.clip, .paper, .hills, .canLayer { position: absolute; inset: 0; pointer-events: none; }
+.box {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  height: var(--box);
+  aspect-ratio: 16 / 9;
+  transform: translateX(-50%);
+}
 
 /*
- * 16:9 box as tall as the stage, so the can is never cut off. On a stage narrower than 16:9 it
- * overflows the sides (like cover); on a wider, short stage it leaves room at the sides: the clip
- * stays centred, then the box slides until its right edge meets the stage's right edge.
+ * 1. Clip. Wider than the box on a wide stage, growing around the can's foot so the can stays on its
+ * line; past 1.42 × the can would leave the top, so the sides fade into the paper colour instead.
  */
-.media {
+.clip { z-index: 0; }
+.scene[data-phase="done"] .clip { visibility: hidden; }
+.clip video {
   position: absolute;
-  z-index: 0;
   left: 50%;
-  top: 50%;
-  width: 177.78cqh;
+  top: 89.1%;
+  width: clamp(100%, 100cqw, 142%);
+  max-width: none;
+  height: auto;
   aspect-ratio: 16 / 9;
-  transform: translate(calc(-50% + var(--morph) * max(0px, (100cqw - 177.78cqh) / 2)), -50%);
-  pointer-events: none;
+  transform: translate(-50%, -89.1%);
 }
-@container (min-aspect-ratio: 16 / 9) {
-  /* Edges inside the stage fade into its background; the right one goes once it reaches the edge. */
-  .media {
-    mask-image: linear-gradient(90deg, #0000 0, #000 14%, #000 calc(100% - (1 - var(--morph)) * 14%), #0000 100%);
-  }
+@container (min-aspect-ratio: 252 / 100) {
+  .clip video { mask-image: linear-gradient(90deg, #0000 0, #000 12%, #000 88%, #0000 100%); }
 }
-.banner, .video { position: absolute; inset: 0; will-change: transform; }
-/* Release the scaled compositing layer once the morph ends, so the still is rasterized at its final size. */
-.scene[data-phase="done"] .banner { will-change: auto; transform: none; mask-image: none; }
-.scene[data-phase="done"] .video { will-change: auto; visibility: hidden; }
-.banner {
-  transform-origin: 73% 50.6%;
-  transform:
-    translate(calc((var(--morph) - 1) * 23%), calc((var(--morph) - 1) * -2.25%))
-    scale(calc((1 + var(--morph) * .27) / 1.27));
-  /* Smaller than the box until the end: feather its right, top and bottom edges meanwhile. */
-  mask-image:
-    linear-gradient(270deg, #0000 0, #000 calc((1 - var(--morph)) * 30%)),
-    linear-gradient(#0000 0, #000 calc((1 - var(--morph)) * 12%), #000 calc(100% - (1 - var(--morph)) * 12%), #0000 100%);
-  mask-composite: intersect;
-}
-.video {
-  opacity: var(--video-opacity);
-  transform-origin: 50% 52.85%;
-  transform:
-    translate(calc(var(--morph) * 23%), calc(var(--morph) * -2.25%))
-    scale(calc(1 + var(--morph) * .27));
-}
+
 /*
- * Its left edge slides into view while it moves right. Continue the clip's edge colour past it, so
- * the whole picture changes evenly instead of the banner showing through on the left first.
+ * 2. Banner scene. Its picture rises from below twice, in step: the hills alone, solid, in front; and the
+ * whole picture behind them, fading in, which brings the sky and the rising sun without doubled hills.
  */
-.video::before { content: ""; position: absolute; top: 0; bottom: 0; right: 100%; width: 60%; background: #1b2a14; }
-.video video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: fill; }
-/* Small canvas over the Gemini mark; position and size come from SugarcaneHero.tsx (MARK). */
-.mark { position: absolute; }
+.paper { z-index: 1; background: var(--sky); opacity: var(--sky-in); }
+.hills { z-index: 2; }
+.paper .box, .hills .box { transform: translate(-50%, calc((1 - var(--rise)) * 78%)); }
+.scene[data-phase="done"] .hills { visibility: hidden; }
+.cutout { mask: url("/assets/images/about-sugarcane/wana-paper-hills-mask.webp") 0 0 / 100% 100% no-repeat; }
+/*
+ * The picture is 1.4 × as wide as the box (sides mirrored), enough for most wide screens; beyond that
+ * it grows around the can's foot, so the can keeps its place on the ground.
+ */
+.field {
+  position: absolute;
+  left: 50%;
+  top: 89.1%;
+  width: max(140%, calc(100cqw + 32px));
+  max-width: none;
+  height: auto;
+  transform: translate(calc(-50% - var(--lean) * 9px), -89.1%);
+}
+/* The picture's sky is a little lighter on the left than on the right: even under the bar. */
+.paper .field { mask-image: linear-gradient(#0000 0, #000 16%); }
+
+/* 3. Words in the sky, behind the can. Each rises from behind its own edge. */
+.title {
+  position: absolute;
+  z-index: 3;
+  bottom: 70.5cqh;
+  left: 50%;
+  display: grid;
+  grid-template-areas: "pure . ." "sugar . cane";
+  grid-template-columns: var(--side) calc(27.7cqh + 2 * clamp(12px, 2.4cqw, 48px)) var(--side);
+  margin: 0;
+  color: var(--ink);
+  font-size: var(--size);
+  line-height: .8;
+  letter-spacing: -.025em;
+  white-space: nowrap;
+  /* The gap, not the whole title, is centred on the can ("SUGAR" is wider than "CANE"). */
+  translate: calc(-1 * var(--side) - 13.9cqh - clamp(12px, 2.4cqw, 48px) + var(--lean) * -4px);
+}
+.title > span { display: block; overflow: clip; overflow-clip-margin: .01em; padding-block: .03em; }
+.title > span > span {
+  --show: clamp(0, calc((var(--text) - var(--delay, 0)) * 2.4), 1);
+  display: inline-block;
+  transform: translateY(calc((1 - var(--show)) * (1 - var(--show)) * 110%));
+}
+.pure { grid-area: pure; font-size: .4em; letter-spacing: 0; width: 8.5em; justify-self: end; /* starts above the S of SUGAR */ }
+.sugar { grid-area: sugar; text-align: right; }
+.cane { grid-area: cane; }
+
+/* 4. Can with its shadow on the ground. */
+.canLayer { z-index: 4; opacity: var(--can); }
+.can {
+  position: absolute;
+  left: 50%;
+  top: 18.7%;
+  width: auto;
+  max-width: none;
+  height: 70.4%;
+  transform-origin: 50% 100%;
+  --away: calc(1 - var(--grow));
+  --scale: calc(1 + (var(--from-scale) - 1) * var(--away));
+  transform:
+    translate(calc(-50% + var(--from-x) * var(--away) + var(--lean) * 5px), calc(var(--from-y) * var(--away) + var(--hop) * -5%))
+    scale(calc(var(--scale) * (1 + var(--land) * .012)), calc(var(--scale) * (1 - var(--land) * .022)));
+}
+.shadow {
+  position: absolute;
+  left: 50%;
+  top: 89%;
+  width: 22%;
+  height: 8%;
+  opacity: calc(var(--rise) * var(--rise) * (1 - var(--hop) * .55));
+  background: radial-gradient(closest-side, #031a12f2 45%, #031a1299 68%, #031a1200);
+  transform: translate(calc(-44% + var(--lean) * 5px), -58%) scale(calc(1 - var(--hop) * .14));
+}
 
 .intro {
   position: absolute;
@@ -92,10 +164,11 @@
   left: clamp(24px, 5vw, 96px);
   bottom: 16%;
   margin: 0;
+  color: var(--ink);
   opacity: var(--intro);
   /* Page font: Georgia has no Vietnamese stacked accents ("đến" breaks apart). */
   font-size: clamp(19px, 2vw, 30px);
-  font-weight: 300;
+  font-weight: 400;
   line-height: 1.35;
   pointer-events: none;
 }
@@ -105,85 +178,81 @@
   font-size: 9px;
   font-weight: 600;
   letter-spacing: .22em;
-  color: #d7e99f;
+  color: #4c7a2a;
 }
 
-/* Copy on the left of the banner; each line rises in after the previous one. */
+/* 5. Short line and button on the dark green ground, left of the paper farmer. */
 .copy {
   position: absolute;
   z-index: 6;
-  left: clamp(24px, 6.6vw, 128px);
-  top: 50%;
-  width: min(48%, 680px);
-  transform: translateY(-50%);
+  left: var(--margin);
+  bottom: clamp(22px, 5.5cqh, 60px);
+  max-width: calc(50cqw - 22cqh - var(--margin));
+  color: #fff7e6;
 }
-.eyebrow, .headline > span, .lead, .cta {
+.eyebrow, .lead, .cta {
   --show: clamp(0, calc((var(--text) - var(--delay, 0)) * 2.2), 1);
   opacity: var(--show);
-  transform: translateY(calc((1 - var(--show)) * 28px));
+  transform: translateY(calc((1 - var(--show)) * 24px));
 }
-.eyebrow {
-  display: flex;
-  align-items: center;
-  gap: 22px;
-  margin: 0;
-  font-size: clamp(11px, .85vw, 14px);
-  font-weight: 600;
-  letter-spacing: .12em;
-}
-.eyebrow::after { content: ""; width: 72px; height: 2px; border-radius: 2px; background: #d4f43a; }
-.headline {
-  margin: clamp(18px, 2.2vw, 34px) 0 clamp(16px, 1.8vw, 28px);
-  font-family: Georgia, 'Times New Roman', serif;
-  /* Also bounded by the stage height (cqh) so the copy fits on short, wide screens. */
-  font-size: clamp(44px, min(6.3vw, 14cqh), 116px);
-  font-style: italic;
-  font-weight: 700;
-  line-height: 1;
-  letter-spacing: -.01em;
-  text-shadow: 0 4px 28px #00120080;
-}
-.headline > span { display: block; white-space: nowrap; }
-.headline > span:last-child { color: #d4f43a; }
-.lead { margin: 0; font-size: clamp(15px, 1.3vw, 21px); line-height: 1.6; color: #eef3e2; }
+.eyebrow { margin: 0; font-size: clamp(10px, .8vw, 13px); font-weight: 600; letter-spacing: .12em; color: #dcecb4; }
+.lead { margin: 8px 0 0; font-size: clamp(15px, 1.45vw, 23px); font-weight: 500; line-height: 1.45; }
+.lead span { display: inline-block; /* breaks between the two sentences first */ }
 .cta {
   display: inline-flex;
   align-items: center;
-  gap: 18px;
-  margin-top: clamp(24px, 2.6vw, 40px);
-  padding: 16px 30px;
-  border: 1.5px solid #fffde6d9;
+  gap: 14px;
+  margin-top: clamp(12px, 2.4cqh, 24px);
+  padding: 14px 24px;
   border-radius: 100px;
+  background: var(--coral);
+  color: #0b3325;
   font-size: 13px;
-  font-weight: 600;
-  letter-spacing: .05em;
-  transition: background-color .2s, color .2s;
+  font-weight: 700;
+  letter-spacing: .04em;
+  white-space: nowrap;
+  transition: background-color .2s;
 }
-.cta:hover { background: #fffde6; color: #0c1f05; }
-.ctaRule { width: 1px; height: 16px; background: currentColor; opacity: .7; }
+.cta:hover { background: #fff7e6; }
+.ctaRule { width: 1px; height: 16px; background: currentColor; opacity: .5; }
+@container (max-width: 1100px) {
+  .cta { padding: 11px 16px; gap: 10px; font-size: 11px; }
+}
 
 /*
- * Portrait screens (phones, upright tablets) and very narrow ones: the picture shrinks into the
- * lower part of the stage, leaving the upper part for the copy, and pans towards the can, but never
- * so far that its right edge comes inside the stage. Landscape screens keep the side-by-side layout.
+ * Portrait screens (phones, upright tablets) and very narrow ones: the scene shrinks into the lower
+ * part of the stage; title, line and button are stacked and centred in the sky above the can.
  */
 @media (max-width: 479px), (max-aspect-ratio: 4 / 5) {
-  .stage { min-height: 540px; }
-  .media {
-    top: auto;
-    bottom: 0;
-    width: max(calc(100cqw * (1 + var(--morph) * .3)), calc(177.78cqh * (1 - var(--morph) * .44)));
-    transform: translateX(calc(-50% - var(--morph) * min(23%, (100% - 100cqw) / 2)));
-    mask-image: linear-gradient(#0000 0, #000 calc(var(--morph) * 18%));
+  .stage {
+    --box: 72cqh;
+    --size: min(14cqw, 12.5cqh, 120px);
+    min-height: 540px;
   }
+  .clip .box { mask-image: linear-gradient(#0000 0, #000 16%); }
+  .title {
+    top: clamp(18px, 4cqh, 44px);
+    bottom: auto;
+    display: block;
+    translate: -50%;
+    text-align: center;
+  }
+  .title > span { display: inline-block; vertical-align: top; }
+  .title > .pure { display: block; width: auto; justify-self: auto; margin-bottom: .12em; text-align: center; }
+  .copy {
+    top: calc(clamp(18px, 4cqh, 44px) + var(--size) * 1.45);
+    bottom: auto;
+    left: 6%;
+    right: 6%;
+    max-width: none;
+    color: var(--ink);
+    text-align: center;
+  }
+  .eyebrow { display: none; }
+  .lead { font-size: clamp(14px, 2.4cqw, 20px); }
+  .cta { margin-top: 12px; }
   .intro { left: 6%; bottom: 10%; font-size: 18px; }
   .intro span { font-size: 8px; letter-spacing: .16em; margin-bottom: 8px; }
-  .copy { left: 6%; right: 6%; top: 32px; width: auto; transform: none; }
-  .eyebrow { font-size: 10px; gap: 14px; }
-  .eyebrow::after { width: 44px; }
-  .headline { margin: 12px 0 10px; font-size: clamp(34px, 10.6vw, 56px); }
-  .lead { font-size: 14px; line-height: 1.5; }
-  .cta { margin-top: 16px; padding: 11px 20px; gap: 12px; font-size: 11px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

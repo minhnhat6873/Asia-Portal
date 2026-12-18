@@ -4,11 +4,13 @@ import type { StoredVehicleBooking } from "../interfaces/vehicle-booking.interfa
 import { vehicleBookingRepository } from "../repositories/vehicle-booking.repository";
 import { vehicleNotifier } from "../services/vehicle/vehicle-notifier";
 
-/** Requester: website reminder this long before departure (no email). */
+/** Requester: website reminder this long before departure, once a car is arranged (no email). */
 export const VEHICLE_DEPART_REMINDER_MS = 15 * 60_000;
 /** HR: email when a trip is still not closed this long after the website reminder. */
 export const VEHICLE_HR_EMAIL_AFTER_MS = 30 * 60_000;
-/** Everyone: a request still waiting for HR this long after its departure time. */
+/** HR: email and website notice when nobody handled a request this long before its departure. */
+export const VEHICLE_PENDING_SOON_MS = 10 * 60_000;
+/** Requester: email and website notice when it is still waiting for HR this long after departure. */
 export const VEHICLE_PENDING_OVERDUE_MS = 5 * 60_000;
 const POLL_INTERVAL_MS = 60_000;
 
@@ -18,7 +20,7 @@ let running = false;
 export async function runVehicleReminders(now = new Date()): Promise<void> {
   // 1. Departure reminder to the requester.
   for (const trip of await vehicleBookingRepository.findDepartReminders(now, VEHICLE_DEPART_REMINDER_MS) as StoredVehicleBooking[]) {
-    if (!(await vehicleBookingRepository.claimFlag(trip._id, "departReminderSentAt"))) continue;
+    if (!(await vehicleBookingRepository.claimFlag(trip._id, "departReminderSentAt", "arranged"))) continue;
     // Web only: the requester already got an email when HR arranged the car.
     await vehicleNotifier.toRequester(trip, "vehicle-reminder");
   }
@@ -32,12 +34,17 @@ export async function runVehicleReminders(now = new Date()): Promise<void> {
     if (!(await vehicleBookingRepository.claimFlag(trip._id, "hrOverdueEmailedAt"))) continue;
     await vehicleNotifier.emailHrOverdue(trip);
   }
-  // 4. Nobody handled the request and the departure time passed 5 minutes ago.
+  // 4. HR: nobody handled the request and it departs within 10 minutes.
+  for (const trip of await vehicleBookingRepository.findPendingSoon(now, VEHICLE_PENDING_SOON_MS) as StoredVehicleBooking[]) {
+    if (!(await vehicleBookingRepository.claimFlag(trip._id, "pendingSoonNotifiedAt", "pending"))) continue;
+    await vehicleNotifier.toHr(trip, "vehicle-pending-soon");
+    await vehicleNotifier.emailHrPendingSoon(trip);
+  }
+  // 5. Requester only: still not handled 5 minutes after the departure time.
   for (const trip of await vehicleBookingRepository.findPendingOverdue(new Date(now.getTime() - VEHICLE_PENDING_OVERDUE_MS)) as StoredVehicleBooking[]) {
-    if (!(await vehicleBookingRepository.claimFlag(trip._id, "pendingOverdueNotifiedAt"))) continue;
-    await vehicleNotifier.toHr(trip, "vehicle-pending-overdue");
+    if (!(await vehicleBookingRepository.claimFlag(trip._id, "pendingOverdueNotifiedAt", "pending"))) continue;
     await vehicleNotifier.toRequester(trip, "vehicle-pending-overdue");
-    await vehicleNotifier.emailHrPendingOverdue(trip);
+    await vehicleNotifier.emailRequesterPendingOverdue(trip);
   }
 }
 

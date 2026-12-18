@@ -5,7 +5,7 @@ import AccountModel from "../models/account.model";
 import PermissionGroupModel from "../models/permission-group.model";
 import VehicleBookingModel from "../models/vehicle-booking.model";
 
-const internalFields = "-departReminderSentAt -hrOverdueNotifiedAt -hrOverdueEmailedAt -pendingOverdueNotifiedAt";
+const internalFields = "-departReminderSentAt -hrOverdueNotifiedAt -hrOverdueEmailedAt -pendingSoonNotifiedAt -pendingOverdueNotifiedAt";
 /** Older pending requests are not chased any more (e.g. test data when this check went live). */
 const PENDING_OVERDUE_LOOKBACK_MS = 24 * 60 * 60_000;
 
@@ -66,9 +66,10 @@ export const vehicleBookingRepository = {
   },
 
   // ---- reminders (job) ----
+  /** Arranged trips only: "departs soon" would sound like there is a car when nobody chose one yet. */
   findDepartReminders(now: Date, leadMs: number) {
     return VehicleBookingModel.find({
-      status: { $in: ["pending", "arranged"] }, departReminderSentAt: null,
+      status: "arranged", departReminderSentAt: null,
       departAt: { $gt: now, $lte: new Date(now.getTime() + leadMs) },
     }).limit(200).lean();
   },
@@ -84,6 +85,13 @@ export const vehicleBookingRepository = {
       status: { $in: ["arranged", "arrived"] }, hrOverdueEmailedAt: null, hrOverdueNotifiedAt: { $ne: null, $lte: before },
     }).limit(200).lean();
   },
+  /** Requests still waiting for HR that depart within `leadMs`. */
+  findPendingSoon(now: Date, leadMs: number) {
+    return VehicleBookingModel.find({
+      status: "pending", pendingSoonNotifiedAt: null,
+      departAt: { $gt: now, $lte: new Date(now.getTime() + leadMs) },
+    }).limit(200).lean();
+  },
   /** Requests still waiting for HR although their departure time passed before `before`. */
   findPendingOverdue(before: Date) {
     return VehicleBookingModel.find({
@@ -91,9 +99,12 @@ export const vehicleBookingRepository = {
       departAt: { $gt: new Date(before.getTime() - PENDING_OVERDUE_LOOKBACK_MS), $lte: before },
     }).limit(200).lean();
   },
-  /** Claims a reminder flag once (several servers or overlapping runs send it only once). */
-  claimFlag(id: unknown, field: "departReminderSentAt" | "hrOverdueNotifiedAt" | "hrOverdueEmailedAt" | "pendingOverdueNotifiedAt") {
-    return VehicleBookingModel.updateOne({ _id: id, [field]: null }, { $set: { [field]: new Date() } }, { timestamps: false })
+  /**
+   * Claims a reminder flag once (several servers or overlapping runs send it only once).
+   * `status`: only while the trip still has it, so a request handled a moment ago is not chased.
+   */
+  claimFlag(id: unknown, field: "departReminderSentAt" | "hrOverdueNotifiedAt" | "hrOverdueEmailedAt" | "pendingSoonNotifiedAt" | "pendingOverdueNotifiedAt", status?: VehicleStatus) {
+    return VehicleBookingModel.updateOne({ _id: id, [field]: null, ...(status ? { status } : {}) }, { $set: { [field]: new Date() } }, { timestamps: false })
       .then((result) => result.modifiedCount > 0);
   },
 
