@@ -220,9 +220,15 @@ export default function SugarcaneHero() {
               disablePictureInPicture
               tabIndex={-1}
             >
-              {/* Phones and tablets: 720p, 1.6 MB instead of 4 MB. */}
-              <source src={`${asset}/wana-paper-intro-720.mp4`} type="video/mp4" media="(max-width: 1024px)" />
-              <source src={`${asset}/wana-paper-intro.mp4`} type="video/mp4" />
+              {/* The site's breakpoints: phones below md (768px) 720p, 2 MB; from xl (1200px) on sharp or very
+                  wide screens 1440p, 5.5 MB; everything between 1080p, 4 MB. */}
+              <source src={`${asset}/wana-paper-film-hd-720.mp4`} type="video/mp4" media="(max-width: 767.98px)" />
+              <source
+                src={`${asset}/wana-paper-film-hd-1440.mp4`}
+                type="video/mp4"
+                media="(min-width: 1200px) and (min-resolution: 1.25dppx), (min-width: 1921px)"
+              />
+              <source src={`${asset}/wana-paper-film-hd-1080.mp4`} type="video/mp4" />
             </video>
           </div>
         </div>

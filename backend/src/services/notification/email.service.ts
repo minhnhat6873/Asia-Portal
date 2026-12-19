@@ -93,8 +93,9 @@ function getMeetingOtpEmailHtml(code: string, details: MeetingOtpEmailDetails, a
     </div>`;
 }
 
+/** The logo lives in the backend: its Docker image does not contain the frontend folder. */
 function getLogoAttachment() {
-  const logoPath = path.resolve(process.cwd(), "..", "frontend", "public", "assets", "images", "asia-logo.png");
+  const logoPath = path.resolve(process.cwd(), "private-assets", "email-logo.png");
   return existsSync(logoPath)
     ? [{ filename: "asia-logo.png", path: logoPath, cid: "asia-fnb-logo" }]
     : [];
@@ -364,10 +365,6 @@ export const emailService = {
       secure,
       auth: { user, pass },
     });
-    const logoPath = path.resolve(process.cwd(), "..", "frontend", "public", "assets", "images", "asia-logo.png");
-    const logoAttachment = existsSync(logoPath)
-      ? [{ filename: "asia-logo.png", path: logoPath, cid: "asia-fnb-logo" }]
-      : [];
     const otpBoxes = code
       .split("")
       .map((digit) => `<td style="width:48px;height:52px;border:1px solid #cce8da;border-radius:8px;background:#ffffff;text-align:center;font-family:Arial,sans-serif;font-size:30px;line-height:52px;font-weight:700;color:#08744d;">${digit}</td>`)
@@ -379,7 +376,7 @@ export const emailService = {
         to: email,
         subject: "Mã xác thực (OTP) đặt lại mật khẩu Asia F&B",
         text: `Mã OTP đặt lại mật khẩu của bạn là ${code}. Mã có hiệu lực trong ${OTP_EXPIRY_MINUTES} phút. Không chia sẻ mã này với bất kỳ ai.${username ? ` Tên đăng nhập của bạn: ${username}.` : ""}`,
-        attachments: logoAttachment,
+        attachments: getLogoAttachment(),
         html: `
           <div style="margin:0;padding:24px 12px;background:#ffffff;font-family:Arial,Helvetica,sans-serif;color:#173b35;">
             <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width:560px;margin:0 auto;background:#ffffff;border-radius:16px;border:1px solid #e4efe9;overflow:hidden;">
