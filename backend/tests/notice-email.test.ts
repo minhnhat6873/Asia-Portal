@@ -1,3 +1,4 @@
+import path from "node:path";
 import nodemailer from "nodemailer";
 import { emailService } from "../src/services/notification/email.service";
 
@@ -52,4 +53,11 @@ it("shows an intro paragraph before the rows, escaped, in both versions", async 
   expect(html).toContain("Chưa có xe &lt;b&gt;nào&lt;/b&gt;.");
   expect(html.indexOf("Chưa có xe")).toBeLessThan(html.indexOf("Giờ đi"));
   expect(text).toBe("Xin chào An, Chưa có xe <b>nào</b>. Giờ đi: 10:00. Liên hệ HR.");
+});
+
+it("the password reset code carries the logo from the backend's own files (also in Docker)", async () => {
+  await emailService.sendPasswordResetOtp("recipient@example.com", "123456", "an.nguyen");
+  const { html, attachments } = sendMail.mock.calls[0]![0];
+  expect(html).toContain('src="cid:asia-fnb-logo"');
+  expect(attachments).toEqual([expect.objectContaining({ cid: "asia-fnb-logo", path: path.resolve(process.cwd(), "private-assets", "email-logo.png") })]);
 });
