@@ -13,8 +13,8 @@ import type { StartMeetingBookingInput } from "../src/interfaces/meeting.interfa
 describe("meeting and OTP configuration", () => {
   it("defines only the two supported rooms and booking start times", () => {
     expect(MEETING_ROOMS).toEqual([
-      { id: "room-01", name: "Phòng 1", floor: "Tầng 1", capacity: 12 },
-      { id: "room-02", name: "Phòng 2", floor: "Tầng 1", capacity: 6 },
+      { id: "room-01", name: "Phòng 1", floor: "Tầng 1", capacity: 6 },
+      { id: "room-02", name: "Phòng 2", floor: "Tầng 1", capacity: 12 },
     ]);
     expect(MEETING_TIME_OPTIONS).toHaveLength(31);
     expect(MEETING_TIME_OPTIONS).not.toContain("16:45");

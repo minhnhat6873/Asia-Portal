@@ -24,7 +24,7 @@ export default function EmailSignatureDialog() {
       type="button"
       aria-haspopup="dialog"
       onClick={() => setIsOpen(true)}
-      className="inline-flex min-h-10 items-center gap-2 rounded-lg text-xs font-semibold text-blue-600 underline decoration-blue-200 underline-offset-4 hover:text-blue-800 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-blue-600"
+      className="relative z-10 inline-flex min-h-10 items-center gap-2 rounded-lg text-xs font-semibold text-blue-600 underline decoration-blue-200 underline-offset-4 hover:text-blue-800 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-blue-600"
     >
       <Signature aria-hidden="true" size={16} />Mẫu chữ ký email
     </button>

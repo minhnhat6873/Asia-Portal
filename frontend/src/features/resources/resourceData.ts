@@ -2,7 +2,7 @@ import {
   BookOpen,
   CircleHelp,
   IdCard,
-  MapPin,
+  LayoutGrid,
   MessagesSquare,
 } from "lucide-react";
 
@@ -25,6 +25,8 @@ export type ResourceItem = {
   /** Where the card navigates. Omit for informational cards. */
   href?: string;
   emailPicker?: boolean;
+  /** Open the picker for internal work systems (CRM, Wiki, LMS, ERP). */
+  internalSystemPicker?: boolean;
   /** Anchor consumed by the navbar "FAQ" shortcut. */
   anchor?: string;
   /** The handbook card shows a download glyph instead of an arrow. */
@@ -41,6 +43,7 @@ export const RESOURCE_ITEMS: ResourceItem[] = [
     chipTone: "bg-[#f0fdf4] text-[#15803d]",
     linkTone: "text-[#15803d]",
     linkText: "Truy cập ngay",
+    href: "https://timesheets.base.vn/",
     anchor: "hr-portal",
   },
   {
@@ -49,7 +52,7 @@ export const RESOURCE_ITEMS: ResourceItem[] = [
     icon: BookOpen,
     chipTone: "bg-amber-50 text-amber-600",
     linkTone: "text-amber-600",
-    linkText: "Mở thư mục tài liệu",
+    linkText: "Xem cách mở thư mục",
     networkFolder: true,
   },
   {
@@ -62,12 +65,13 @@ export const RESOURCE_ITEMS: ResourceItem[] = [
     emailPicker: true,
   },
   {
-    title: "Sơ đồ Văn phòng & Wifi",
-    desc: "Xem vị trí chỗ ngồi các phòng ban, phòng họp và mật khẩu Wi-Fi nội bộ.",
-    icon: MapPin,
+    title: "Hệ thống nội bộ",
+    desc: "Truy cập nhanh CRM, Wiki, LMS và ERP – các hệ thống làm việc hằng ngày của công ty.",
+    icon: LayoutGrid,
     chipTone: "bg-purple-50 text-purple-600",
     linkTone: "text-purple-600",
-    linkText: "Xem sơ đồ",
+    linkText: "Chọn hệ thống",
+    internalSystemPicker: true,
   },
   {
     title: "FAQ dành cho Tân Binh",

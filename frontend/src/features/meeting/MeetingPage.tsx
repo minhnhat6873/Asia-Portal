@@ -23,8 +23,9 @@ type Booking = MeetingBooking & {
 };
 
 const rooms = [
-  { id: "room-01" as const, name: "Phòng 1", floor: "Tầng 1", capacity: 12, image: "/assets/images/Phonghop1.webp" },
-  { id: "room-02" as const, name: "Phòng 2", floor: "Tầng 1", capacity: 6, image: "/assets/images/phonghop2.webp" },
+// Phòng 1 is the small room (6 people), Phòng 2 the large one (12), as signed in the office.
+  { id: "room-01" as const, name: "Phòng 1", floor: "Tầng 1", capacity: 6, image: "/assets/images/phonghop2.webp" },
+  { id: "room-02" as const, name: "Phòng 2", floor: "Tầng 1", capacity: 12, image: "/assets/images/Phonghop1.webp" },
 ];
 
 function todayLocal() {

@@ -1,6 +1,7 @@
+// Phòng 1 is the small room (6 people), Phòng 2 the large one (12), as signed in the office.
 export const MEETING_ROOMS = [
-  { id: "room-01", name: "Phòng 1", floor: "Tầng 1", capacity: 12 },
-  { id: "room-02", name: "Phòng 2", floor: "Tầng 1", capacity: 6 },
+  { id: "room-01", name: "Phòng 1", floor: "Tầng 1", capacity: 6 },
+  { id: "room-02", name: "Phòng 2", floor: "Tầng 1", capacity: 12 },
 ] as const;
 
 export type MeetingRoomId = (typeof MEETING_ROOMS)[number]["id"];

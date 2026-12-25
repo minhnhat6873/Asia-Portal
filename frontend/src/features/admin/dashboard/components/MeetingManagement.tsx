@@ -21,8 +21,9 @@ import { getFutureMeetingTimes, getMeetingDurationOptions, getNextMeetingSlot, g
 import { LiquidPagination } from "@/components/ui/LiquidPagination";
 
 const ROOMS = [
-  { id: "room-01" as const, name: "Phòng 1", capacity: 12, image: "/assets/images/Phonghop1.webp" },
-  { id: "room-02" as const, name: "Phòng 2", capacity: 6, image: "/assets/images/phonghop2.webp" },
+// Phòng 1 is the small room (6 people), Phòng 2 the large one (12), as signed in the office.
+  { id: "room-01" as const, name: "Phòng 1", capacity: 6, image: "/assets/images/phonghop2.webp" },
+  { id: "room-02" as const, name: "Phòng 2", capacity: 12, image: "/assets/images/Phonghop1.webp" },
 ];
 const TABS: { id: AdminMeetingTab; label: string }[] = [
   { id: "active", label: "Lịch họp" },

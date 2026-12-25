@@ -27,7 +27,7 @@ Summary áp dụng cùng bộ lọc danh sách, bỏ qua page/limit/sort. `total
 
 ## Tạo, sửa và xóa
 
-POST body: `{ title, organizer, email, department, roomId, date, start, durationMinutes, attendees }`. PATCH nhận một hoặc nhiều trường đó. Backend tính `end`, dùng validation chung với public và config phòng/thời gian/nghỉ. Chỉ có room-01 (12 người), room-02 (6 người); email @asiafnb.com.
+POST body: `{ title, organizer, email, department, roomId, date, start, durationMinutes, attendees }`. PATCH nhận một hoặc nhiều trường đó. Backend tính `end`, dùng validation chung với public và config phòng/thời gian/nghỉ. Chỉ có room-01 (Phòng 1, phòng nhỏ 6 người), room-02 (Phòng 2, phòng lớn 12 người); email @asiafnb.com.
 
 Giờ đặt phòng theo Asia/Ho_Chi_Minh: bắt đầu từ 08:00, muộn nhất 16:30, theo bước 15 phút. Cuộc họp tối thiểu 30 phút, kết thúc trước hoặc đúng 17:00 và không được trùng nghỉ trưa 12:00–13:00. Tạo lịch và thay đổi lịch sắp tới chỉ nhận thời điểm bắt đầu trong tương lai; backend kiểm tra lại khi lưu. Giao diện admin và public giới hạn thời lượng theo giờ đóng cửa, báo lỗi khi lưu nếu cuộc họp trùng giờ nghỉ trưa; sau giờ bắt đầu cuối cùng thì gợi ý ngày kế tiếp. Form chọn phòng ban từ danh mục công ty trong `frontend/src/components/ui/employee-department-options.ts`, lưu tên hiển thị để tương thích với dữ liệu lịch họp hiện có.
 

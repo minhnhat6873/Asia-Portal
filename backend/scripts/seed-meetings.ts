@@ -3,6 +3,7 @@ import "dotenv/config";
 import mongoose from "mongoose";
 
 import { connectDatabase } from "../src/config/database.config";
+import { MEETING_ROOMS } from "../src/config/meeting.config";
 import type { MeetingBooking } from "../src/interfaces/meeting.interface";
 import MeetingBookingModel from "../src/models/meeting-booking.model";
 import { meetingBookingRepository } from "../src/repositories/user/meeting-booking.repository";
@@ -49,6 +50,8 @@ async function createDemoMeeting(
 
     for (let roomOffset = 0; roomOffset < roomIds.length; roomOffset += 1) {
       const roomId = roomIds[(sampleIndex + roomOffset) % roomIds.length];
+      // Phòng 1 seats only 6: larger demo meetings go to Phòng 2.
+      if (sample.attendees > (MEETING_ROOMS.find((room) => room.id === roomId)?.capacity ?? 0)) continue;
       for (let timeOffset = 0; timeOffset < startTimes.length; timeOffset += 1) {
         const start = startTimes[(sampleIndex + timeOffset) % startTimes.length];
         const end = addMinutes(start, durationMinutes);

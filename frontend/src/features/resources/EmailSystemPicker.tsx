@@ -29,7 +29,7 @@ export default function EmailSystemPicker({ children, className }: { children: R
         </div>
         <div className="space-y-2">
           {systems.map((system) => (
-            <a key={system.name} href={system.href} target="_blank" rel="noopener noreferrer" onClick={() => dialogRef.current?.close()} className="flex items-center gap-3 rounded-xl border border-slate-100 p-3 transition-colors hover:border-emerald-200 hover:bg-emerald-50 focus-visible:outline-emerald-600">
+            <a key={system.name} href={system.href} target="_blank" rel="noopener noreferrer" className="flex items-center gap-3 rounded-xl border border-slate-100 p-3 transition-colors hover:border-emerald-200 hover:bg-emerald-50 focus-visible:outline-emerald-600">
               <Image src={system.logo} alt="" width={40} height={40} className="h-10 w-10 shrink-0 object-contain" />
               <span className="flex-1"><span className="block text-sm font-bold">{system.name}</span><span className="block text-xs text-slate-500">{system.description}</span></span>
               <ArrowUpRight size={16} className="text-slate-400" aria-hidden="true" />
