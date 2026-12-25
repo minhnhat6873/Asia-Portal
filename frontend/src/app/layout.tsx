@@ -47,7 +47,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="vi" data-scroll-behavior="smooth">
+    <html lang="vi">
       <body
         className={`${inter.variable} ${geistMono.variable} antialiased bg-gray-50`}
       >

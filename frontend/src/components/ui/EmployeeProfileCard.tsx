@@ -12,7 +12,7 @@ import {
   UserRound,
   type LucideIcon,
 } from "lucide-react";
-import { useState, type ReactNode } from "react";
+import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { hasRichTextContent, RichText } from "@/components/ui/RichText";
 
 export type EmployeeProfileStatus = "active" | "probation" | "inactive";
@@ -34,6 +34,37 @@ type EmployeeProfileCardProps = {
   className?: string;
   footer?: ReactNode;
 };
+
+/**
+ * One value cut to a single line. When it does not fit (e.g. a long department name), hovering
+ * it, or tapping it on a phone, shows the whole text in a small box above it.
+ */
+function DetailValue({ text }: { text: string }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  const [cut, setCut] = useState(false);
+
+  useLayoutEffect(() => {
+    const element = ref.current;
+    if (!element) return;
+    const measure = () => setCut(element.scrollWidth > element.clientWidth);
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [text]);
+
+  return (
+    <dd className="group/value relative min-w-0">
+      {/* Focusable only when cut, so a tap on a phone (or Tab) opens the box too. */}
+      <span ref={ref} tabIndex={cut ? 0 : undefined} className={"block truncate font-semibold text-slate-600 " + (cut ? "cursor-help rounded outline-none focus-visible:ring-2 focus-visible:ring-emerald-200" : "")}>{text}</span>
+      {cut && (
+        <span aria-hidden="true" className="pointer-events-none absolute bottom-full right-0 z-20 mb-1.5 hidden w-max max-w-[min(260px,80vw)] whitespace-normal break-words rounded-lg bg-slate-800 px-2.5 py-1.5 text-xs font-medium leading-snug text-white shadow-lg group-focus-within/value:block group-hover/value:block">
+          {text}
+        </span>
+      )}
+    </dd>
+  );
+}
 
 export default function EmployeeProfileCard({
   avatar = "",
@@ -100,7 +131,7 @@ export default function EmployeeProfileCard({
               <div key={label} className="grid grid-cols-[18px_110px_minmax(0,1fr)] items-center gap-2 text-xs">
                 <Icon size={14} className="text-slate-400" />
                 <dt className="text-slate-400">{label}</dt>
-                <dd className="truncate font-semibold text-slate-600">{value?.trim() || "Không có"}</dd>
+                <DetailValue text={value?.trim() || "Không có"} />
               </div>
             ))}
           </dl>

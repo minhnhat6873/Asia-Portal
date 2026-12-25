@@ -82,7 +82,7 @@ export default function EmployeeSection() {
 
             {/* 4 people: 2 × 2 on phones, one row of 4 from md (768px), so no card is left alone on a row. */}
             <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-4">
-              {isLoading ? Array.from({ length: 4 }).map((_, index) => <div key={index} className="aspect-[4/5] animate-pulse rounded-2xl bg-slate-100" />) : previewEmployees.map((employee) => <EmployeeCard key={employee.id} employee={employee} />)}
+              {isLoading ? Array.from({ length: 4 }).map((_, index) => <EmployeeCardSkeleton key={index} />) : previewEmployees.map((employee) => <EmployeeCard key={employee.id} employee={employee} />)}
             </div>
             {!isLoading && loadError && <div role="alert" className="py-6 text-center text-sm text-rose-700"><p>{loadError}</p><button type="button" onClick={() => { setIsLoading(true); setLoadError(""); setReloadKey(key => key + 1); }} className="mt-3 rounded-full bg-rose-600 px-4 py-2 font-bold text-white">Thử lại</button></div>}
             {!isLoading && !loadError && previewEmployees.length === 0 && <p className="py-8 text-center text-sm text-slate-400">Chưa có nhân viên để hiển thị.</p>}
@@ -90,6 +90,28 @@ export default function EmployeeSection() {
         </div>
       </div>
     </section>
+  );
+}
+
+/*
+ * Mirrors EmployeeCard line by line (same paddings, text sizes and lines per breakpoint), so the
+ * page keeps its height when the people arrive and a reload lands back where the reader was.
+ */
+const SKELETON_LINE = "inline-block rounded bg-slate-100 text-transparent";
+function EmployeeCardSkeleton() {
+  return (
+    <div aria-hidden="true" className="animate-pulse overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-sm">
+      <div className="aspect-[4/3] bg-slate-100 sm:aspect-square" />
+      <div className="p-3 sm:p-4">
+        <p className="text-xs font-bold leading-tight sm:text-sm"><span className={`${SKELETON_LINE} w-3/4`}>&nbsp;</span></p>
+        <p className="mt-1 min-h-0 text-[11px] leading-snug sm:min-h-10 sm:text-xs"><span className={`${SKELETON_LINE} w-1/2`}>&nbsp;</span></p>
+        <div className="mt-2 space-y-1 text-[11px] sm:mt-3 sm:space-y-1.5 sm:text-xs">
+          <p className="flex"><span className={`${SKELETON_LINE} w-2/3`}>&nbsp;</span></p>
+          <p className="hidden sm:flex"><span className={`${SKELETON_LINE} w-full`}>&nbsp;</span></p>
+          <p className="hidden sm:flex"><span className={`${SKELETON_LINE} w-1/2`}>&nbsp;</span></p>
+        </div>
+      </div>
+    </div>
   );
 }
 

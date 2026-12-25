@@ -154,21 +154,22 @@ export default function OrganizationChart() {
     <div className="pb-6">
       <div ref={scrollContainerRef} className="overflow-x-auto">
         <div ref={chartContentRef} className="w-full px-6 pt-3" style={{ minWidth: chartMinWidth }}>
-        <div className="relative">
-          <div className="mx-auto w-fit">
-            <LeadershipPlaceholder label="Hội đồng quản trị" kind="board" />
-          </div>
-          <div aria-hidden="true" className="absolute left-[calc(50%+235px)] top-1/2 h-[2px] w-6 -translate-y-1/2 bg-[#24934d]" />
-          <div className="absolute left-[calc(50%+259px)] top-0">
+        <div className="mx-auto w-fit">
+          <LeadershipPlaceholder label="Hội đồng quản trị" kind="board" />
+        </div>
+
+        {/* The supervisory board branches off the line between the board and management, to the right. */}
+        <div className="relative h-[142px]">
+          <div aria-hidden="true" className="absolute left-1/2 top-0 h-full w-[2px] -translate-x-1/2 bg-[#24934d]" />
+          <div aria-hidden="true" className="absolute left-1/2 top-1/2 h-[2px] w-[259px] -translate-y-1/2 bg-[#24934d]" />
+          <div className="absolute left-[calc(50%+259px)] top-1/2 -translate-y-1/2">
             <span aria-hidden="true" className="absolute -left-1 top-1/2 z-10 h-2 w-2 -translate-y-1/2 rounded-full border-2 border-amber-100 bg-[#24934d]" />
             <LeadershipPlaceholder label="Ban kiểm soát" kind="supervisory" />
           </div>
         </div>
 
-        <div aria-hidden="true" className="mx-auto h-10 w-[2px] bg-[#24934d]" />
-
-        <Link href="/user/diagram/ban-giam-doc" aria-label="Xem nhân sự Ban giám đốc / CEO" className="mx-auto block w-fit rounded-2xl transition-shadow hover:shadow-lg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-emerald-600">
-          <LeadershipPlaceholder label="Ban giám đốc / CEO" kind="ceo" />
+        <Link href="/user/diagram/ban-giam-doc" aria-label="Xem nhân sự Ban giám đốc" className="mx-auto block w-fit rounded-2xl transition-shadow hover:shadow-lg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-emerald-600">
+          <LeadershipPlaceholder label="Ban giám đốc" kind="ceo" />
         </Link>
 
         <div aria-hidden="true" className="mx-auto h-10 w-[2px] bg-[#24934d]" />

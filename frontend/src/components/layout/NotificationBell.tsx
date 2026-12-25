@@ -101,7 +101,7 @@ export default function NotificationBell() {
           </span>
         )}
       </Button>
-      <Popover placement="bottom end" offset={10} className="z-[80] w-[360px] max-w-[calc(100vw-24px)] rounded-2xl border border-slate-100 bg-white shadow-xl outline-none">
+      <Popover placement="bottom end" offset={10} className="z-[80] w-[360px] max-w-[calc(100vw-24px)] overflow-hidden rounded-2xl border border-slate-100 bg-white shadow-xl outline-none">
         <Dialog aria-label="Thông báo" className="outline-none">
           <div className="flex items-center justify-between gap-3 border-b border-slate-100 px-4 py-3">
             <h2 className="text-base font-bold text-slate-900">Thông báo</h2>
@@ -111,7 +111,8 @@ export default function NotificationBell() {
               </button>
             )}
           </div>
-          <div className="max-h-[420px] overflow-y-auto p-2">
+          <div className="p-2">
+          <div className="max-h-[404px] overflow-y-auto">
             {error ? (
               <p role="alert" className="px-3 py-6 text-center text-sm text-rose-600">{error}</p>
             ) : items === null ? (
@@ -121,6 +122,7 @@ export default function NotificationBell() {
             ) : (
               items.map((item, index) => <div key={item.id} className={index >= 3 ? "hidden sm:block" : undefined}><NotificationRow item={item} onOpen={open} /></div>)
             )}
+          </div>
           </div>
           <div className="border-t border-slate-100 p-2">
             <Link href="/user/account/notifications" onClick={() => setIsOpen(false)} className="block rounded-xl px-3 py-2 text-center text-sm font-semibold text-emerald-700 hover:bg-emerald-50">

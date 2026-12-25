@@ -18,7 +18,6 @@ import adminMediaRouter from "./admin/media.route";
 import userMediaRouter from "./user/media.route";
 import userMeetingRouter from "./user/meeting.route";
 import adminMeetingRouter from "./admin/meeting.route";
-import adminSiteSettingsRouter from "./admin/site-settings.route";
 import publicSiteSettingsRouter from "./user/site-settings.route";
 import userResourceRouter from "./user/resource.route";
 import adminResourceRouter from "./admin/resource.route";
@@ -71,7 +70,6 @@ router.use("/admin/notifications", adminNotificationRouter);
 // HR manages vehicle requests; deleting a trip for good needs "vehicles:delete" as well.
 router.use("/admin/vehicles", requirePermissions("vehicles:manage"), adminVehicleRouter);
 router.use("/admin/dashboard", adminDashboardRouter);
-router.use("/admin/site-settings", adminSiteSettingsRouter);
 router.use("/admin/employees", adminEmployeeRouter);
 router.use("/admin/media", adminMediaRouter);
 router.use("/admin/meetings", adminMeetingRouter);

@@ -4,7 +4,6 @@ import type { Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import userAuthRouter from "../src/routes/user/auth.route";
 import { getPublicSiteSettings } from "../src/controllers/user/site-settings.controller";
-import { siteSettingsService } from "../src/services/site-settings.service";
 import { globalErrorHandler } from "../src/middlewares/error.middleware";
 
 // Self-registration is off unless USER_REGISTRATION_ENABLED=true: the API answers 404 and
@@ -22,9 +21,7 @@ beforeAll(async () => {
   await new Promise<void>((resolve) => server.on("listening", resolve));
   url = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
 });
-beforeEach(() => { jest.spyOn(siteSettingsService, "get").mockResolvedValue({ internalSystemsEnabled: false }); });
 afterEach(() => {
-  jest.restoreAllMocks();
   if (previous === undefined) delete process.env.USER_REGISTRATION_ENABLED; else process.env.USER_REGISTRATION_ENABLED = previous;
 });
 afterAll(async () => { await new Promise<void>((resolve) => server.close(() => resolve())); });
