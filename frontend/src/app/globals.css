@@ -72,8 +72,10 @@
   --wana-yellow-dark: #d4aa00;
 }
 
+/* Restore the browser's saved position immediately on reload/back navigation.
+ * Animated scrolling is requested explicitly by the controls that need it. */
 html {
-  scroll-behavior: smooth;
+  scroll-behavior: auto;
 }
 
 body {

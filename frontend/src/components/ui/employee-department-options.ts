@@ -10,7 +10,7 @@ export const EMPLOYEE_DEPARTMENT_OPTIONS = [
   { value: "SALES_ADMIN", label: "Sales Admin" },
   { value: "MARKETING_COMMUNICATIONS", label: "Marketing & Truyền thông" },
   { value: "DESIGN", label: "Thiết kế" },
-  { value: "OPERATIONS_ADMIN", label: "Operations Admin" },
+  { value: "OPERATIONS_ADMIN", label: "Sales Operations & Customer Service" },
   { value: "SOURCING_PURCHASING", label: "Mua hàng / Sourcing" },
   { value: "LOGISTICS_IMPORT_EXPORT", label: "Logistics / XNK" },
   { value: "INVENTORY", label: "Kho / Inventory" },

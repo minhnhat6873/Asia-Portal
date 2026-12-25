@@ -21,7 +21,7 @@ export const ORGANIZATION_DEPARTMENTS = ([
   { id: "SALES_ADMIN", slug: "phong-sales-admin", description: "Hỗ trợ kinh doanh", icon: UsersRound, tone: "bg-violet-50 text-violet-600" },
   { id: "MARKETING_COMMUNICATIONS", slug: "phong-marketing", description: "Marketing & Truyền thông", icon: Target, tone: "bg-violet-50 text-violet-600" },
   { id: "DESIGN", slug: "phong-design", description: "Design", icon: Palette, tone: "bg-pink-50 text-pink-500" },
-  { id: "OPERATIONS_ADMIN", slug: "phong-operations-admin", description: "Điều phối vận hành", icon: UsersRound, tone: "bg-blue-50 text-blue-600" },
+  { id: "OPERATIONS_ADMIN", slug: "phong-operations-admin", description: "Vận hành bán hàng & Chăm sóc khách hàng", icon: UsersRound, tone: "bg-blue-50 text-blue-600" },
   { id: "SOURCING_PURCHASING", slug: "phong-mua-hang", description: "Mua hàng / Sourcing", icon: ShoppingCart, tone: "bg-amber-50 text-amber-600" },
   { id: "LOGISTICS_IMPORT_EXPORT", slug: "phong-logistics", description: "Logistics / Xuất nhập khẩu", icon: Truck, tone: "bg-orange-50 text-orange-500" },
   { id: "INVENTORY", slug: "phong-kho", description: "Kho / Inventory", icon: Truck, tone: "bg-amber-50 text-amber-600" },
@@ -63,7 +63,7 @@ export type DiagramDepartment = {
 /** Routes and employee filters derive from the same department catalogue. */
 export const DIAGRAM_DEPARTMENTS: DiagramDepartment[] = [{
   slug: "ban-giam-doc",
-  name: "Ban giám đốc / CEO",
+  name: "Ban giám đốc",
   employeeDepartments: ["BOD"],
   staff: 0,
   icon: UsersRound,

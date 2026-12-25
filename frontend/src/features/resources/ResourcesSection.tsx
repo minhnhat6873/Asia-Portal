@@ -4,10 +4,12 @@ import Link from "next/link";
 import { ArrowRight, CalendarDays, Download, Toolbox } from "lucide-react";
 import { RESOURCE_ITEMS, type ResourceItem } from "./resourceData";
 import EmailSystemPicker from "./EmailSystemPicker";
+import InternalSystemPicker from "./InternalSystemPicker";
 import EmailSignatureDialog from "./EmailSignatureDialog";
 import { NetworkFolderCard } from "./NetworkFolderCard";
+import { STRETCH } from "./stretch";
 
-const CARD_CLASS = "group flex flex-col justify-between rounded-2xl border border-slate-100 bg-white p-6 shadow-lg shadow-slate-100 transition-all hover:border-[#bbf7d0] hover:shadow-xl";
+const CARD_CLASS = "group relative flex flex-col justify-between rounded-2xl border border-slate-100 bg-white p-6 shadow-lg shadow-slate-100 transition-all hover:border-[#bbf7d0] hover:shadow-xl";
 function ResourceCard({ item }: { item: ResourceItem }) {
   if (item.networkFolder) return <NetworkFolderCard item={{ title: item.title, desc: item.desc, chipTone: item.chipTone, linkTone: item.linkTone, linkText: item.linkText }} />;
   const Icon = item.icon;
@@ -31,14 +33,23 @@ function ResourceCard({ item }: { item: ResourceItem }) {
   if (item.emailPicker) return <article className={className}>
     {header}
     <div className="mt-4 flex flex-col items-start gap-1">
-      <EmailSystemPicker className={`inline-flex min-h-10 items-center gap-2 rounded-lg text-xs font-semibold ${item.linkTone}`}>
+      <EmailSystemPicker className={`${STRETCH} inline-flex min-h-10 items-center gap-2 rounded-lg text-xs font-semibold ${item.linkTone}`}>
         {item.linkText}<ArrowRight aria-hidden="true" size={13} />
       </EmailSystemPicker>
       <EmailSignatureDialog />
     </div>
   </article>;
+  if (item.internalSystemPicker) return <article className={className}>
+    {header}
+    <div className="mt-4">
+      <InternalSystemPicker className={`${STRETCH} inline-flex min-h-10 items-center gap-2 rounded-lg text-xs font-semibold ${item.linkTone}`}>
+        {item.linkText}<ArrowRight aria-hidden="true" size={13} />
+      </InternalSystemPicker>
+    </div>
+  </article>;
+  const external = /^https?:\/\//.test(item.href ?? "");
   return item.href
-    ? <Link id={item.anchor} href={item.href} className={className}>{content}</Link>
+    ? <Link id={item.anchor} href={item.href} target={external ? "_blank" : undefined} rel={external ? "noopener noreferrer" : undefined} className={className}>{content}</Link>
     : <div id={item.anchor} className={className}>{content}</div>;
 }
 

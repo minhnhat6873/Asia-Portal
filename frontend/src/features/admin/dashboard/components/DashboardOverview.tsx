@@ -9,7 +9,6 @@ import {
 import type { MediaPost, ActiveTab } from '../types';
 import { useAdminPermissions } from '@/lib/adminPermissions';
 import { stripHtml } from '@/utils/stripHtml';
-import { InternalSystemsVisibilityCard } from './InternalSystemsVisibilityCard';
 
 import type { DashboardSummary } from '../dashboard.service';
 interface DashboardOverviewProps {
@@ -29,7 +28,7 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
   onRetrySummary,
   onPreviewMedia,
 }) => {
-  const { can, account } = useAdminPermissions();
+  const { can } = useAdminPermissions();
   const totalEmployees = summary?.totalEmployees ?? '—';
   const totalDepartments = summary?.totalDepartments ?? '—';
   const totalMediaPosts = summary?.totalMediaPosts ?? '—';
@@ -78,8 +77,6 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
           </div>
         </div>
       </div>
-
-      {account?.role === "Toàn quyền Admin" ? <InternalSystemsVisibilityCard /> : null}
 
       {/* Recent media — full width now that the department panel is gone */}
       {can("media:view") && <div className="min-w-0 bg-white rounded-2xl border border-slate-200/90 shadow-2xs p-4 sm:rounded-3xl sm:p-6">

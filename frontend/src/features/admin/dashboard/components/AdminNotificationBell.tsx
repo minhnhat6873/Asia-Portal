@@ -62,17 +62,19 @@ export default function AdminNotificationBell() {
         <Bell aria-hidden="true" size={21} />
         {unread > 0 && <span aria-hidden="true" className="absolute right-0.5 top-0.5 min-w-[18px] rounded-full bg-rose-600 px-1 text-center text-[11px] font-bold leading-[18px] text-white">{unread > 99 ? "99+" : unread}</span>}
       </Button>
-      <Popover placement="bottom end" offset={8} className="z-[80] w-[360px] max-w-[calc(100vw-24px)] rounded-2xl border border-slate-100 bg-white shadow-xl outline-none">
+      <Popover placement="bottom end" offset={8} className="z-[80] w-[360px] max-w-[calc(100vw-24px)] overflow-hidden rounded-2xl border border-slate-100 bg-white shadow-xl outline-none">
         <Dialog aria-label="Thông báo" className="outline-none">
           <div className="flex items-center justify-between gap-3 border-b border-slate-100 px-4 py-3">
             <h2 className="text-base font-bold text-slate-900">Thông báo</h2>
             {unread > 0 && <button type="button" onClick={() => void readAll()} className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-xs font-semibold text-emerald-700 hover:bg-emerald-50"><CheckCheck aria-hidden="true" size={15} />Đánh dấu đã đọc hết</button>}
           </div>
-          <div className="max-h-[440px] overflow-y-auto p-2">
+          <div className="p-2">
+          <div className="max-h-[424px] overflow-y-auto">
             {error ? <p role="alert" className="px-3 py-6 text-center text-sm text-rose-600">{error}</p>
               : items === null ? <p role="status" className="px-3 py-6 text-center text-sm text-slate-500">Đang tải…</p>
                 : items.length === 0 ? <p className="px-3 py-8 text-center text-sm text-slate-500">Chưa có thông báo nào.</p>
                   : items.map((item) => <NotificationRow key={item.id} item={item} onOpen={open} />)}
+          </div>
           </div>
         </Dialog>
       </Popover>

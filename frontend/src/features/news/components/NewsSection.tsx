@@ -98,6 +98,23 @@ const categoryBadgeClass: Record<string, string> = {
 // The pictures show without a colour layer; this shadow keeps white text readable on bright ones.
 const ON_PHOTO_TEXT = "[text-shadow:0_0_2px_rgb(0_0_0/0.85),0_1px_4px_rgb(0_0_0/0.8),0_2px_14px_rgb(0_0_0/0.75)]";
 
+/*
+ * Same boxes and sizes as HomeNewsPreview, so the home page is as tall while loading as after.
+ * Otherwise a reload near the footer shows the top first: the browser cannot scroll back to
+ * where the reader was until the news arrives and makes the page long enough.
+ */
+function HomeNewsPreviewSkeleton() {
+  return (
+    <div role="status" className="grid gap-5 lg:h-[490px] lg:grid-cols-[minmax(0,3fr)_minmax(0,1fr)] lg:items-stretch">
+      <span className="sr-only">Đang tải tin tức...</span>
+      <div aria-hidden="true" className="min-h-[360px] animate-pulse rounded-2xl bg-slate-100 lg:min-h-0" />
+      <div aria-hidden="true" className="grid gap-5 md:grid-cols-2 lg:min-h-0 lg:grid-cols-1 lg:grid-rows-2">
+        {[0, 1].map((item) => <div key={item} className="min-h-52 animate-pulse rounded-2xl bg-slate-100 lg:min-h-0" />)}
+      </div>
+    </div>
+  );
+}
+
 function HomeNewsPreview({ items }: { items: NewsItem[] }) {
   const [activeIndex, setActiveIndex] = useState(0);
   if (!items.length) return null;
@@ -340,7 +357,7 @@ export default function NewsSection({ preview = false }: Props) {
           </div>
         )}
         {/* News Grid */}
-        {isLoading && <div role="status" className="mb-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3"><span className="sr-only">Đang tải tin tức...</span>{[0, 1, 2].map((item) => <div key={item} aria-hidden="true" className="h-64 animate-pulse rounded-2xl bg-slate-100" />)}</div>}
+        {isLoading && (preview ? <HomeNewsPreviewSkeleton /> : <div role="status" className="mb-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3"><span className="sr-only">Đang tải tin tức...</span>{[0, 1, 2].map((item) => <div key={item} aria-hidden="true" className="h-64 animate-pulse rounded-2xl bg-slate-100" />)}</div>)}
         {!isLoading && loadError && <div role="alert" className="mb-8 rounded-2xl border border-rose-200 bg-rose-50 p-8 text-center text-sm text-rose-700"><p>{loadError}</p><button type="button" onClick={() => { setIsLoading(true); void loadNews(); }} className="mt-3 rounded-xl bg-rose-600 px-4 py-2 font-bold text-white">Thử lại</button></div>}
         {featuredEvent && (
           <FeaturedEvent item={featuredEvent} />
